@@ -9,17 +9,17 @@ cd "$tmp/demo project"
 sh "$root/install-skills.sh" . >/dev/null
 [[ ! -e .pi && ! -e openspec ]]
 skills=.agents/skills
-doctor="$skills/eff-doctor/scripts/doctor.py"
-context="$skills/eff-explore/scripts/context.py"
-check="$skills/eff-verify/scripts/check.py"
+doctor="$skills/f-doctor/scripts/doctor.py"
+context="$skills/f-search/scripts/context.py"
+check="$skills/f-verify/scripts/check.py"
 python3 "$doctor" --json > "$tmp/report"
 python3 - "$tmp/report" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
-assert r['skills']['missing'] == [] and r['skills']['found'] == 13
+assert r['skills']['missing'] == [] and r['skills']['found'] == 21
 assert r['missing_helpers'] == []
 assert r['fff']['session'] == 'unknown' and r['updates'] == 'not checked'
-assert r['schemas']['eff'] == 'missing'
+assert r['schemas']['full'] == 'missing' and r['schemas']['task'] == 'missing'
 PY
 # Exercise registry parsing without contacting external services.
 python3 - "$doctor" <<'PY'
@@ -41,18 +41,18 @@ with patch.object(d, 'HTTPSConnection') as https:
     assert d.version_status('1.0.0', d.latest_version('pi-fff')) == 'no newer release'
     assert d.version_status('1.0.0', d.latest_version('graphify')) == 'not checked'
 PY
-mv "$skills/eff-debug" "$tmp/hidden"
+mv "$skills/f-diagnose" "$tmp/hidden"
 if python3 "$doctor" --json > "$tmp/report"; then exit 1; fi
-grep -q eff-debug "$tmp/report"
-mv "$tmp/hidden" "$skills/eff-debug"
+grep -q f-diagnose "$tmp/report"
+mv "$tmp/hidden" "$skills/f-diagnose"
 sh "$root/install-skills.sh" . --with-roles >/dev/null
 diff -r "$root/agents" .pi/agents
 for name in coordinator explorer implementer verifier debugger reviewer; do
-	grep -q '^model: ' ".pi/agents/eff-$name.md"
+	grep -q '^model: ' ".pi/agents/f-$name.md"
 done
-echo custom >> .pi/agents/eff-reviewer.md
+echo custom >> .pi/agents/f-reviewer.md
 sh "$root/install-skills.sh" . --update >/dev/null
-grep -qx custom .pi/agents/eff-reviewer.md
+grep -qx custom .pi/agents/f-reviewer.md
 mkdir -p 'Repos/product a/graphify-out' Repos/skip repos/product-b
 git -C 'Repos/product a' init -q
 git -C repos/product-b init -q

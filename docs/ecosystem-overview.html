@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expec ecosystem — рабочая карта</title>
+<style>
+:root{--bg:#0d1117;--panel:#151b24;--panel2:#1b2430;--line:#2c3847;--text:#e8edf3;--muted:#9aa8b8;--blue:#6da7ff;--violet:#b493ff;--green:#62d39a;--amber:#f0bd68;--red:#f47d86;--cyan:#60d8e8;--shadow:0 12px 35px #0005}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -20%,#233451 0,#0d1117 42%);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:28px 34px 60px}.eyebrow{color:var(--cyan);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:11px}.hero{display:flex;justify-content:space-between;gap:30px;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:25px}.hero h1{font-size:38px;line-height:1.05;margin:8px 0 10px;letter-spacing:-.04em}.hero p{margin:0;color:var(--muted);max-width:760px;font-size:16px}.badge{border:1px solid #42648d;background:#14233a;color:#a8ceff;padding:7px 11px;border-radius:999px;white-space:nowrap;font-weight:650}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:25px 0 32px}.step{background:linear-gradient(145deg,#182333,#111821);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:125px;position:relative;box-shadow:var(--shadow)}.step:not(:last-child):after{content:'→';position:absolute;right:-17px;top:42px;color:#60738c;font-size:22px;z-index:2}.step .num{font-size:11px;color:var(--muted)}.step h3{margin:6px 0 5px;font-size:16px}.step p{margin:0;color:var(--muted);font-size:13px}.matt{border-top:3px solid var(--violet)}.open{border-top:3px solid var(--blue)}.ex{border-top:3px solid var(--cyan)}.pstack{border-top:3px solid var(--green)}.gstack{border-top:3px solid var(--amber)}h2{font-size:21px;margin:35px 0 14px;letter-spacing:-.02em}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#121923cc;border:1px solid var(--line);border-radius:14px;padding:18px}.card h3{margin:0 0 9px;font-size:16px}.card p{margin:0;color:var(--muted)}.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}.card li{margin:4px 0}.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--muted);font-size:11px;margin:3px 3px 0 0}.layer{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#111821}.layer>div{padding:16px;border-bottom:1px solid var(--line)}.layer>div:nth-last-child(-n+2){border-bottom:0}.layer .name{font-weight:700;color:var(--text);border-right:1px solid var(--line);background:#182230}.layer .desc{color:var(--muted)}.profiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.profile{border:1px solid var(--line);border-radius:14px;padding:18px;background:#121923}.profile.work{border-left:4px solid var(--blue)}.profile.personal{border-left:4px solid var(--amber)}.profile h3{margin:0 0 9px}.profile pre{margin:12px 0 0;background:#0b1016;border:1px solid #263241;border-radius:9px;padding:12px;overflow:auto;color:#b8c9dc;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.decision{display:grid;grid-template-columns:1fr 1fr;gap:14px}.decision .card{min-height:145px}.yes{border-left:4px solid var(--green)}.later{border-left:4px solid var(--amber)}.footer{margin-top:35px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);display:flex;justify-content:space-between;gap:20px}.footer strong{color:var(--text)}@media(max-width:900px){main{padding:22px 18px}.flow{grid-template-columns:1fr}.step:not(:last-child):after{content:'↓';right:auto;left:50%;top:auto;bottom:-22px}.grid,.profiles,.decision{grid-template-columns:1fr}.hero{display:block}.badge{display:inline-block;margin-top:18px}.layer{grid-template-columns:1fr}.layer .name{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body><main>
+<section class="hero"><div><div class="eyebrow">Expec ecosystem · working map</div><h1>Одна экосистема вместо набора чужих роутеров</h1><p>OpenSpec хранит артефакты. Собственный Pi-плагин ведёт процесс. Чужие проекты поставляют проверенные механики, а не конкурирующие workflow.</p></div><div class="badge">v0 · обсуждение архитектуры</div></section>
+<section class="flow" aria-label="Основной поток">
+<div class="step ex"><div class="num">01 · START</div><h3>Понять задачу</h3><p>Исследовать контекст, уточнить решения, выбрать лёгкий или полный change.</p></div>
+<div class="step open"><div class="num">02 · SPECIFY</div><h3>Зафиксировать</h3><p>OpenSpec: proposal → specs → design → tasks. Никакого второго плана.</p></div>
+<div class="step pstack"><div class="num">03 · APPLY</div><h3>Выполнить</h3><p>Fresh context, TDD, proportional routing, proof и review — только когда нужны.</p></div>
+<div class="step ex"><div class="num">04 · VERIFY</div><h3>Проверить</h3><p>Сверить поведение, scope, tests и evidence. Только потом отметить task.</p></div>
+<div class="step open"><div class="num">05 · CLOSE</div><h3>Завершить</h3><p>Commit, отчёт и archive — по конфигурации проекта и с нужным подтверждением.</p></div>
+</section>
+<h2>Не слои Skills, а единый Expec-процесс</h2><div class="grid">
+<div class="card"><h3 style="color:var(--cyan)">Expec process</h3><p>Matt и pstack не живут отдельными режимами. Их лучшие механики встроены в один маршрут.</p><ul><li>clarify вместо обязательного grill-me;</li><li>domain/glossary/ADR по необходимости;</li><li>fresh context только для большой или долгой работы;</li><li>TDD/proof/review пропорциональны риску.</li></ul></div>
+<div class="card"><h3 style="color:var(--green)">OpenSpec configuration</h3><p>Простые правила и команды описываются в конфигурации схемы, а не прячутся в тяжёлом плагине.</p><ul><li>команды проверки;</li><li>порядок apply;</li><li>required artifacts;</li><li>гейты и confirmation policy.</li></ul></div>
+<div class="card"><h3 style="color:var(--amber)">gstack — отдельно</h3><p>Не часть основного lifecycle. Вызывается тобой, когда нужен продуктовый взгляд.</p><ul><li>office-hours для идеи;</li><li>CEO/design/eng review;</li><li>browser QA или ship review;</li><li>результат можно внести в OpenSpec.</li></ul></div>
+</div>
+<h2>Слои реализации</h2><div class="layer">
+<div class="name">AGENTS.md</div><div class="desc"><strong>Постоянные правила проекта.</strong> Scope, команды, generated files, frontend conventions, опасные зоны, tracker permissions. Не Skill: агент знает это всегда.</div>
+<div class="name">OpenSpec</div><div class="desc"><strong>Состояние конкретной работы.</strong> proposal, behavior specs, design, tasks, archive. Единственный постоянный список задач.</div>
+<div class="name">Pi plugin</div><div class="desc"><strong>Runtime и orchestration.</strong> clarify, route, apply, verify, review, resume, evidence. Здесь должны быть гейты и состояние выполнения.</div>
+<div class="name">Skills</div><div class="desc"><strong>Специализированные процедуры.</strong> Browser QA, security, performance, migrations, upstream review. Не центральный lifecycle.</div>
+<div class="name">Evals + CI</div><div class="desc"><strong>Доказательство, что система работает.</strong> schema tests, routing tests, behavior evals, model matrix, holdout и regression sets.</div>
+</div>
+<h2>Два профиля использования</h2><div class="profiles">
+<div class="profile work"><h3>Рабочий frontend · supervised</h3><p>Redmine остаётся внешним входом. Локально в Git хранится техническая декомпозиция.</p><pre>Redmine → Expec clarify
+→ OpenSpec → apply
+→ proof/review → diff
+→ отчёт в Redmine
+
+Запрет: backend, push, PR, tracker-write
+без явного разрешения.</pre></div>
+<div class="profile personal"><h3>Личный продукт · async</h3><p>Можно работать длинными прогонами, но финальные внешние эффекты остаются на гейте.</p><pre>GitHub Issue / idea
+→ product review (если нужно)
+→ OpenSpec → apply --auto
+→ review + browser QA
+→ PR with evidence
+
+Стоп: merge, deploy, close issue, archive.</pre></div>
+</div>
+<h2>Самоулучшение Expec</h2><div class="grid">
+<div class="card"><h3>Run record</h3><p>Каждый запуск оставляет компактную запись: модель, профиль, маршрут, задачи, проверки, стоимость, вмешательства, ошибки.</p><span class="tag">Warp</span><span class="tag">BigPowers</span></div>
+<div class="card"><h3>Scoring</h3><p>Отдельные scorers проверяют routing, artifact correctness, scope, verification honesty, regression и efficiency.</p><span class="tag">Warp</span><span class="tag">Harness²</span></div>
+<div class="card"><h3>Improvement PR</h3><p>Повторяющаяся ошибка превращается в candidate patch для правила, validator, Skill, plugin или model routing. Принимается только через PR.</p><span class="tag">PR-only</span><span class="tag">holdout</span></div>
+</div>
+<h2>Что уже кажется решённым</h2><div class="decision"><div class="card yes"><h3>Оставить</h3><ul><li>OpenSpec как source of truth для артефактов.</li><li>Один Expec router вместо трёх конкурирующих роутеров.</li><li>Pi как главный интерфейс runtime.</li><li>Redmine/GitHub как внешние tracker views.</li><li>Улучшения через eval → PR → human review.</li></ul></div><div class="card later"><h3>Обсудить дальше</h3><ul><li>Точный набор команд Pi plugin.</li><li>Где проходит граница AGENTS.md и policies.</li><li>Формат runtime state и evidence.</li><li>Нужен ли отдельный `expec clarify` или это часть plan.</li><li>Какие eval tasks взять в baseline.</li></ul></div></div>
+<div class="footer"><div><strong>Ключевая формула:</strong> Expec process → OpenSpec artifacts → proportional apply → verify → configured close. gstack вызывается отдельно, когда нужен продуктовый взгляд.</div><div>Карта сохранена как HTML в Expec/docs.</div></div>
+</main></body></html>

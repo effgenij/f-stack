@@ -1,4 +1,4 @@
-# Установка и обновление effstack 0.4.0
+# Установка и обновление effstack 0.5.0
 
 Запускайте команды из корня рабочего проекта. Для home repo это каталог общего
 `openspec/`. Pi во вложенном Git-репозитории может не увидеть скиллы родителя.
@@ -12,12 +12,12 @@
 openspec init --tools agents,pi --scope project --language ru
 ```
 
-Команда устанавливает 13 скиллов и две схемы в текущий проект. Нужны
+Команда устанавливает 21 скилл `f-*` и пять схем в текущий проект. Нужны
 `curl`, `sh` и `tar`. Скрипт скачивает архив своего тега с GitHub, проверяет
 версию и удаляет временный каталог при выходе. Постоянный клон не нужен.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.4.0/install-skills.sh | sh -s -- . --with-schemas
+curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas
 ```
 
 Для шести профилей добавьте `--with-roles`. Они появятся в `.pi/agents/`.
@@ -28,35 +28,36 @@ curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.4.0/install-sk
 `sh /path/to/effstack/install-skills.sh . --with-schemas`.
 
 Для установки только скиллов уберите `--with-schemas` и пропустите команды
-OpenSpec. Прежний `install.sh` предназначен для `matt` и `matt-lite`.
+OpenSpec. Legacy-схемы и прежний `install.sh` — в ветке `archive/expec-legacy`.
 
 ## Проверка в Pi
 
-Если установлены схемы, выполните `openspec schema validate eff-lite` и
-`openspec schema validate eff`. Проверьте `git status --short`.
+Если установлены схемы, выполните `openspec schema validate task`,
+`lite`, `full`, `deep` и `bugfix`. Проверьте `git status --short`.
 
 Откройте `pi` в корне проекта и разрешите загрузку инструкций доверенного
-проекта. В открытой сессии выполните `/reload`. Введите `/skill:eff` для поиска
-команд. Запросите `/skill:eff-doctor` для проверки окружения.
+проекта. В открытой сессии выполните `/reload`. Введите `/skill:f-` для поиска
+команд. Запросите `/skill:f-doctor` для проверки окружения.
 Начните с запроса без записи файлов.
 
 ```text
-/skill:eff-plan Предложи план фильтра по статусу. Пока не создавай файлы и не меняй код.
-/skill:eff-tasks Покажи черновик задач по согласованному плану без записи файлов.
+/skill:f-proposal Предложи план фильтра по статусу. Пока не создавай файлы и не меняй код.
+/skill:f-tasks Покажи черновик задач по согласованному плану без записи файлов.
 ```
 
 Чтобы проверить оформление, попросите агента создать change по согласованному
 плану и остановиться перед Apply. Для одной локальной задачи используйте
-`eff-lite`, для изменения контракта или зависимых задач — `eff` с этапом design.
+`lite`, для изменения контракта или зависимых задач — `full` с этапом design,
+для полного маршрута с ревью плана — `deep`, для дефекта — `bugfix`.
 Проверьте результат командой `openspec status --change <id>` с фактическим ID.
 
 ## Обновление
 
-Для перехода с 0.2.0 или 0.3.0 используйте установщик новой версии.
+Для перехода с 0.4.0 и ранее используйте установщик новой версии.
 Перед запуском в корне проекта проверьте локальные правки.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.4.0/install-skills.sh | sh -s -- . --with-schemas --update
+curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas --update
 ```
 
 Для будущих обновлений замените тег в URL на нужный из
@@ -71,19 +72,19 @@ curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.4.0/install-sk
 - Профили в `.pi/agents/` обновляются только при `--with-roles --update`.
   Без `--with-roles` локальный выбор моделей останется без изменений.
 - Скрипт управляет `SKILL.md` и скриптами в `.agents/skills/` и, по флагу,
-  `schema.yaml` и шаблонами в `openspec/schemas/eff{,-lite}/`. Он не меняет
+  `schema.yaml` и шаблонами в `openspec/schemas/{task,lite,full,deep,bugfix}/`. Он не меняет
   `openspec/config.yaml`, спеки, открытые changes и другие файлы проекта.
   Обновление схем меняет инструкции для использующих их открытых changes.
 
 ## Восстановление
 
 Копия содержит только прежние версии заменённых файлов с путями от корня проекта.
-Например, для возврата локальных правок в `effstack` укажите выведенный скриптом
+Например, для возврата локальных правок в `f-stack` укажите выведенный скриптом
 каталог, сравните версии и при необходимости восстановите файл:
 
 ```sh
 backup="$HOME/.local/state/effstack/backups/update.XXXXXXXX"
-file='.agents/skills/effstack/SKILL.md'
+file='.agents/skills/f-stack/SKILL.md'
 diff -u "$backup/$file" "$file"
 # Только если нужно вернуть прежнее содержимое
 cp -p "$backup/$file" "$file"

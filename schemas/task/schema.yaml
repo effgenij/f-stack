@@ -1,0 +1,36 @@
+---
+name: task
+version: 1
+description: One local edit without a behavior or contract change.
+artifacts:
+  - id: tasks
+    generates: tasks.md
+    template: tasks.md
+    description: What changes, its boundary and the check
+    requires: []
+    instruction: |
+      Use f-tasks. This route is for an edit that changes neither behavior
+      nor a contract; if the work grows beyond that, stop and ask to switch
+      this change to lite or full. Write the task with its boundary, relevant
+      facts with links and its check. Present it and stop for explicit Apply.
+  - id: code-review
+    generates: code-review.md
+    template: code-review.md
+    description: Review verdict on the edit
+    requires: [tasks]
+    instruction: |
+      After Apply use f-review. Review the diff in a fresh context (a separate
+      agent or model when available) on two axes: Spec (does it match the task
+      and requirements) and Standards (correctness, quality, checks). For
+      a trivial edit a self-check is enough; record the reviewer, the reviewed
+      revision, findings and the final line "Verdict: APPROVED" or
+      "Verdict: CHANGES_REQUESTED". At most 3 rounds, then escalate.
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Start only after explicit Apply. Use f-apply. Make the minimal edit within
+    the agreed boundary without changing behavior. Verify the result, review
+    the diff and record the verdict in code-review.md. Stop on scope changes.
+    No automatic commit, push, PR, merge, tracker update or archive; archive
+    waits for merge and QA. Use f-pr to publish and f-retro to collect data.

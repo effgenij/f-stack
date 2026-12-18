@@ -1,5 +1,30 @@
 # История версий
 
+## 0.5.0
+
+- Переработанный стек: 21 скилл с префиксом `f-` вместо 13 `eff-*`.
+  Вход — `f-stack`; планирование — `f-proposal`, `f-diagnose`, `f-spec`,
+  `f-design`, `f-tasks`; исполнение — `f-apply`, `f-implement`, `f-tdd`,
+  `f-refactor`, `f-verify`, `f-review`; вне схем — `f-pr`, `f-qa`, `f-retro`,
+  `f-doctor`; сквозные — `f-glossary`, `f-adr`, `f-doubt`; поиск — `f-search`.
+- Пять схем OpenSpec: `task`, `lite`, `full`, `deep`, `bugfix`. Артефакты
+  `explore`, `finalize`, `retrospective`, `evidence`, `brainstorm`, `adr`
+  убраны; `proposal.md` расширен фактами, вариантами, решениями и допущениями;
+  `design.md` содержит Gherkin-сценарии проверки.
+- `f-apply`: одна рабочая копия на change, задача — в своём субагенте со
+  свежим контекстом, после задачи `f-verify` и `f-review`; по умолчанию
+  последовательно, параллельно — по просьбе. Координация встроена в `f-apply`.
+- `f-retro`: сбор трения и метрик в `docs/retro/ledger.md` из `f-pr` и перед
+  архивом; анализ накопленного — по запросу.
+- `f-pr` и `f-qa` — отдельные скиллы вне OpenSpec-схем; `f-finish`
+  переименован в `f-pr`.
+- `contract/route.json` — единственный источник соответствия артефактов
+  и скиллов для расширения; проверяется `test/contract.test.sh`.
+- `f-doctor` дополнительно проверяет `docs/retro/ledger.md`, `GLOSSARY.md`,
+  `docs/adr/`.
+- Удалён отчёт пилота `docs/bugfix-pilot.md`.
+- [Установка и обновление](https://github.com/effgenij/effstack/blob/v0.5.0/docs/installation.md) · [Руководство](https://github.com/effgenij/effstack/blob/v0.5.0/docs/guide.md)
+
 ## 0.4.0
 
 - Установка и обновление из корня проекта через `curl | sh` без постоянного клона.
