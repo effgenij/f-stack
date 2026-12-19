@@ -41,4 +41,4 @@ assumptions, open questions, glossary and ADR links.
 Stop in chat for a plan-only request. Recording a decision is not permission
 to write code, tasks or specs. When the proposal is agreed, continue with
 [f-spec](../f-spec/SKILL.md) (observable behavior), [f-design](../f-design/SKILL.md)
-(technical choices, full/deep only) and [f-tasks](../f-tasks/SKILL.md).
+(technical choices, full only) and [f-tasks](../f-tasks/SKILL.md).

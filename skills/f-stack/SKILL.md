@@ -26,9 +26,13 @@ guidance (`openspec init`, installing schemas and skills). Do not create a
 project silently.
 
 Offer two to four schema options with a short reason each, recommended first
-(use the available schemas, for example `task`, `lite`, `full`, `deep`,
+(use the available schemas, for example `task`, `lite`, `full`,
 `bugfix`). The user picks the schema. A decision is not permission to write
 artifacts or code.
+
+For an explicitly requested Orca Ensemble planning of a `lite` or `full`
+change, use [f-stack-plan](../f-stack-plan/SKILL.md) instead of creating the
+change locally. `task` and `bugfix` plan in a normal session.
 
 After the choice, create the change with the chosen schema:
 `openspec new change <id> --schema <schema> --goal <summary>`.
@@ -41,7 +45,6 @@ selected route:
 | `bugfix` | [f-diagnose](../f-diagnose/SKILL.md) (when cause is unclear) → [f-spec](../f-spec/SKILL.md) → [f-tasks](../f-tasks/SKILL.md) | [f-apply](../f-apply/SKILL.md) |
 | `lite` | [f-proposal](../f-proposal/SKILL.md) → [f-spec](../f-spec/SKILL.md) → [f-tasks](../f-tasks/SKILL.md) | [f-apply](../f-apply/SKILL.md) |
 | `full` | [f-proposal](../f-proposal/SKILL.md) → [f-spec](../f-spec/SKILL.md) → [f-design](../f-design/SKILL.md) → [f-tasks](../f-tasks/SKILL.md) | [f-apply](../f-apply/SKILL.md) |
-| `deep` | как `full`, полный маршрут | [f-apply](../f-apply/SKILL.md) |
 
 The planning artifacts are written only after the user authorizes them.
 For a direct edit or a confirmed local bug fix without a change, use

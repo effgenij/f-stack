@@ -16,10 +16,11 @@ python3 "$doctor" --json > "$tmp/report"
 python3 - "$tmp/report" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
-assert r['skills']['missing'] == [] and r['skills']['found'] == 21
+assert r['skills']['missing'] == [] and r['skills']['found'] == 22
 assert r['missing_helpers'] == []
 assert r['fff']['session'] == 'unknown' and r['updates'] == 'not checked'
 assert r['schemas']['full'] == 'missing' and r['schemas']['task'] == 'missing'
+assert set(r['schemas']) == {'task', 'lite', 'full', 'bugfix'}
 assert set(r['ensemble']) == {'orca', 'agent_team', 'orca_ensemble', 'socket'}
 assert all(isinstance(v, bool) for v in r['ensemble'].values())
 PY

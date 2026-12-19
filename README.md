@@ -9,7 +9,7 @@
 
 ## Установка в проект
 
-В поставке 21 скилл `f-*`, шесть ролей Pi, расширение Pi и пять схем OpenSpec.
+В поставке 22 скилла `f-*`, шесть ролей Pi, расширение Pi и четыре схемы OpenSpec.
 Выполните в корне проекта. Для локальной правки или багфикса не нужны
 OpenSpec и постоянный клон f-stack.
 
@@ -48,7 +48,7 @@ pi
 ```sh
 curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- . --with-schemas
 openspec schema validate task
-openspec schema validate lite && openspec schema validate full && openspec schema validate deep && openspec schema validate bugfix
+openspec schema validate lite && openspec schema validate full && openspec schema validate bugfix
 ```
 
 Флаг добавляет схемы в `openspec/schemas/` без смены схемы по умолчанию.
@@ -64,9 +64,15 @@ openspec schema validate lite && openspec schema validate full && openspec schem
 После согласования попросите оформить change. `f-stack` предложит схемы
 и создаст change с выбранной: `task` — правка без смены поведения; `lite` —
 одно локальное поведение (proposal → specs → tasks); `full` — смена контракта
-или зависимые задачи (добавляется design); `deep` — с ревью плана; `bugfix` —
-подтверждённый дефект (proposal с диагнозом → specs → tasks). Реализация
-требует отдельного Apply.
+или зависимые задачи (добавляется design); `bugfix` — подтверждённый дефект
+(proposal с диагнозом → specs → tasks). Реализация требует отдельного Apply.
+
+Для явного запроса планирования `lite`/`full` через Orca Ensemble есть
+[f-stack-plan](skills/f-stack-plan/SKILL.md): он создаёт отдельный worktree
+метарепозитория и запускает команду `f-stack-plan` (lead, explorer, writer,
+doubt), которая доводит артефакты до согласованного плана и останавливается
+до Apply. Подробности — в [процессах](docs/workflows.md) и
+[ADR-0004](docs/adr/0004-orca-ensemble-plan.md).
 
 ## Как это работает
 

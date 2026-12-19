@@ -59,10 +59,9 @@ jobs:
           cp -R "$GITHUB_WORKSPACE"/schemas/task \
                 "$GITHUB_WORKSPACE"/schemas/lite \
                 "$GITHUB_WORKSPACE"/schemas/full \
-                "$GITHUB_WORKSPACE"/schemas/deep \
                 "$GITHUB_WORKSPACE"/schemas/bugfix \
                 openspec/schemas/
-          for s in task lite full deep bugfix; do
+          for s in task lite full bugfix; do
             openspec schema validate "$s"
           done
 

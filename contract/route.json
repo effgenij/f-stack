@@ -4,8 +4,6 @@
     "proposal": "f-proposal",
     "specs": "f-spec",
     "design": "f-design",
-    "plan": "f-tasks",
-    "plan-review": "f-review",
     "tasks": "f-tasks",
     "code-review": "f-review"
   },
@@ -13,7 +11,6 @@
     "task": { "select": "правка без изменения поведения и контракта" },
     "lite": { "select": "новое локальное поведение, один проверяемый результат" },
     "full": { "select": "смена контракта, миграция, несколько зависимых задач" },
-    "deep": { "select": "полный маршрут: ревью плана и кода" },
     "bugfix": { "select": "подтверждённый дефект: TDD и запись фактических результатов", "skills": { "proposal": "f-diagnose" } }
   },
   "apply": {

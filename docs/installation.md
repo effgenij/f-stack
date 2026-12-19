@@ -12,7 +12,7 @@
 openspec init --tools agents,pi --scope project --language ru
 ```
 
-Команда устанавливает 21 скилл `f-*` и пять схем в текущий проект. Нужны
+Команда устанавливает 22 скилла `f-*` и четыре схемы в текущий проект. Нужны
 `curl`, `sh` и `tar`. Скрипт скачивает архив своего тега с GitHub, проверяет
 версию и удаляет временный каталог при выходе. Постоянный клон не нужен.
 
@@ -22,10 +22,10 @@ curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-ski
 
 Для шести профилей добавьте `--with-roles`. Они появятся в `.pi/agents/`.
 Нужен плагин `@tintinweb/pi-subagents`. Проверьте [модели](guide.md#роли-и-модели)
-перед запуском. Для шаблона команды Orca Ensemble добавьте `--with-ensemble`:
-скрипт копирует `templates/teams/f-stack-apply.team.json` в
-`.agents/teams/f-stack-apply.team.json`. Скриптам диагностики, контекста и
-проверки нужен Python 3.9+.
+перед запуском. Для шаблонов команд Orca Ensemble добавьте `--with-ensemble`:
+скрипт копирует `templates/teams/f-stack-apply.team.json` и
+`templates/teams/f-stack-plan.team.json` в `.agents/teams/`. Скриптам
+диагностики, контекста и проверки нужен Python 3.9+.
 
 Из распакованного релиза без сети можно запустить
 `sh /path/to/f-stack/install-skills.sh . --with-schemas`.
@@ -36,7 +36,7 @@ OpenSpec. Legacy-схемы и прежний `install.sh` — в ветке `ar
 ## Проверка в Pi
 
 Если установлены схемы, выполните `openspec schema validate task`,
-`lite`, `full`, `deep` и `bugfix`. Проверьте `git status --short`.
+`lite`, `full` и `bugfix`. Проверьте `git status --short`.
 
 Откройте `pi` в корне проекта и разрешите загрузку инструкций доверенного
 проекта. В открытой сессии выполните `/reload`. Введите `/skill:f-` для поиска
@@ -51,7 +51,7 @@ OpenSpec. Legacy-схемы и прежний `install.sh` — в ветке `ar
 Чтобы проверить оформление, попросите агента создать change по согласованному
 плану и остановиться перед Apply. Для одной локальной задачи используйте
 `lite`, для изменения контракта или зависимых задач — `full` с этапом design,
-для полного маршрута с ревью плана — `deep`, для дефекта — `bugfix`.
+для дефекта — `bugfix`.
 Проверьте результат командой `openspec status --change <id>` с фактическим ID.
 
 ## Переход с effstack 0.5.x
@@ -93,8 +93,9 @@ curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-ski
 - Профили в `.pi/agents/` обновляются только при `--with-roles --update`.
   Без `--with-roles` локальный выбор моделей останется без изменений.
 - Скрипт управляет `SKILL.md` и скриптами в `.agents/skills/`, по флагу
-  `--with-ensemble` — файлом `.agents/teams/f-stack-apply.team.json`, и, по
-  флагу, `schema.yaml` и шаблонами в `openspec/schemas/{task,lite,full,deep,bugfix}/`. Он не меняет
+  `--with-ensemble` — файлами `.agents/teams/f-stack-{apply,plan}.team.json`, и,
+  по флагу, `schema.yaml` и шаблонами в
+  `openspec/schemas/{task,lite,full,bugfix}/`. Он не меняет
   `openspec/config.yaml`, спеки, открытые changes и другие файлы проекта.
   Обновление схем меняет инструкции для использующих их открытых changes.
 

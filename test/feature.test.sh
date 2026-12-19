@@ -138,53 +138,6 @@ openspec instructions apply --change demo-bugfix --json | node -e '
   if (a.state !== "ready") process.exit(1)'
 openspec validate demo-bugfix --strict
 
-# deep: proposal -> specs -> design -> plan -> plan-review -> tasks -> code-review.
-openspec schema validate deep
-openspec new change demo-deep --schema deep >/dev/null
-dir=openspec/changes/demo-deep
-openspec instructions proposal --change demo-deep --json | grep 'f-proposal' >/dev/null
-openspec status --change demo-deep --json | node -e '
-  const a = JSON.parse(require("fs").readFileSync(0));
-  const state = Object.fromEntries(a.artifacts.map(x => [x.id, x.status]));
-  if (state.proposal !== "ready" || state.specs !== "blocked" ||
-      !a.applyRequires.includes("tasks")) process.exit(1)'
-echo '# Proposal' > "$dir/proposal.md"
-mkdir -p "$dir/specs/export"
-cat > "$dir/specs/export/spec.md" <<'SPEC'
-## Purpose
-
-Let users restrict the visible list to items with a selected status.
-
-## ADDED Requirements
-
-### Requirement: Filter items
-
-The list SHALL show only matching items when a status is selected.
-
-#### Scenario: Active filter
-
-- **WHEN** the user selects active
-- **THEN** only active items remain
-SPEC
-echo '# Design' > "$dir/design.md"
-echo '# Plan' > "$dir/plan.md"
-openspec status --change demo-deep --json | node -e '
-  const a = JSON.parse(require("fs").readFileSync(0));
-  const state = Object.fromEntries(a.artifacts.map(x => [x.id, x.status]));
-  if (state["plan-review"] !== "ready" || state.tasks !== "blocked") process.exit(1)'
-echo '# Plan Review' > "$dir/plan-review.md"
-echo '- [ ] 1.1 Filter items and verify active results' > "$dir/tasks.md"
-openspec status --change demo-deep --json | node -e '
-  const a = JSON.parse(require("fs").readFileSync(0));
-  const state = Object.fromEntries(a.artifacts.map(x => [x.id, x.status]));
-  if (state["plan-review"] !== "done" || state.tasks !== "done" ||
-      state["code-review"] !== "ready") process.exit(1)'
-openspec instructions apply --change demo-deep --json | node -e '
-  const a = JSON.parse(require("fs").readFileSync(0));
-  if (a.state !== "ready") process.exit(1)'
-openspec validate demo-deep --strict
-echo '# Code Review' > "$dir/code-review.md"
-openspec status --change demo-deep --json | node -e '
-  const a = JSON.parse(require("fs").readFileSync(0));
-  if (a.artifacts.some(x => x.status !== "done")) process.exit(1)'
+# deep schema is removed from delivery.
+if openspec schema validate deep >/dev/null 2>&1; then exit 1; fi
 echo ok

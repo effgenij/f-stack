@@ -94,7 +94,7 @@ install_file() {
 for phase in check backup copy; do
 	check_dir "$project/.agents"
 	check_dir "$project/.agents/skills"
-	for name in f-stack f-explore f-search f-proposal f-diagnose f-spec f-design \
+	for name in f-stack f-stack-plan f-explore f-search f-proposal f-diagnose f-spec f-design \
 		f-tasks f-apply f-implement f-tdd f-refactor f-verify f-review f-pr f-qa \
 		f-retro f-adr f-glossary f-doubt f-doctor; do
 		install_file "$root/skills/$name/SKILL.md" ".agents/skills/$name/SKILL.md"
@@ -121,11 +121,12 @@ for phase in check backup copy; do
 		check_dir "$project/.agents"
 		check_dir "$project/.agents/teams"
 		install_file "$root/templates/teams/f-stack-apply.team.json" ".agents/teams/f-stack-apply.team.json"
+		install_file "$root/templates/teams/f-stack-plan.team.json" ".agents/teams/f-stack-plan.team.json"
 	fi
 	if [ "$with_schemas" -eq 1 ]; then
 		check_dir "$project/openspec"
 		check_dir "$project/openspec/schemas"
-		for name in task lite full deep bugfix; do
+		for name in task lite full bugfix; do
 			dir="schemas/$name"
 			install_file "$root/$dir/schema.yaml" "openspec/$dir/schema.yaml"
 			for file in "$root/$dir/templates/"*.md; do

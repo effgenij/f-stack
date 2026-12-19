@@ -1,6 +1,6 @@
 # Руководство по f-stack
 
-В поставке 21 скилл `f-*` для Pi, пять схем OpenSpec и шесть опциональных
+В поставке 22 скилла `f-*` для Pi, четыре схемы OpenSpec и шесть опциональных
 профилей. [Установка, обновление и восстановление](installation.md) описаны
 отдельно.
 
@@ -88,8 +88,12 @@ pi
 | `task` | Правка без смены поведения и контракта | tasks, code-review |
 | `lite` | Одно локальное поведение | proposal, specs, tasks, code-review |
 | `full` | Смена контракта, миграция, зависимые задачи | + design |
-| `deep` | Полный маршрут с ревью плана | + plan, plan-review |
 | `bugfix` | Подтверждённый дефект | proposal (диагноз), specs, tasks, code-review |
+
+> **Удалённая схема `deep`.** Раньше `deep` был полным маршрутом (`full` плюс
+> `plan.md` и независимое `plan-review.md` до задач). Схема удалена из
+> поставки и маршрутов; её роль закрывают `f-doubt`/`f-review` и роль `doubt`
+> в `f-stack-plan`. При необходимости описание можно вернуть из истории git.
 
 Проверьте план командой `openspec status --change add-status-filter`.
 Для расширения границ согласуйте переход на `full` в том же change. Согласие
@@ -110,6 +114,24 @@ pi
 проверяет на реальном бэкенде отдельной сессией, `f-retro` собирает данные
 о трении в `docs/retro/ledger.md`. Коммит, публикацию, мерж, архив и
 очистку рабочих деревьев согласуйте по [правилам проекта](methodology.md).
+
+### Plan через Orca Ensemble
+
+По явному запросу планирование `lite`/`full` change можно вести командой
+агентов Orca Ensemble. Установленный шаблон `--with-ensemble` содержит
+`.agents/teams/f-stack-plan.team.json` (lead `pi`, роли `explorer`, `writer`,
+`doubt`, режим `team`, `autoApprove: false`). Скилл `f-stack-plan` через
+`orca-cli` создаёт отдельный worktree метарепозитория (`orca worktree
+create`) и запускает в нём `orca-ensemble start <worktree-path> --team
+f-stack-plan --mode team`. Лид ведёт диалог с пользователем и предлагает
+нумерованные варианты; `writer` пишет `proposal` → `specs` → `design` →
+`tasks` только после согласия, `doubt` с другой моделью адверсариально
+проверяет артефакты и возвращает находки `writer` (≤3 раунда). Подтверждение
+брифа — разрешение планирования, но не Apply; финальный план показывается и
+команда останавливается до явного «реализуй». Apply — отдельная стадия
+(субагенты Pi или опциональный `f-stack-apply`). Без Orca или без явного
+запроса планирование идёт обычной сессией. Подробности —
+[процессы](workflows.md) и [ADR-0004](adr/0004-orca-ensemble-plan.md).
 
 ### Apply через Orca Ensemble
 
@@ -201,7 +223,7 @@ python3 .agents/skills/f-doctor/scripts/doctor.py . --updates
 ретро, глоссарий и ADR опциональны. В терминале `fff.session` обычно `unknown`.
 Запросите `/skill:f-doctor` внутри Pi, чтобы учесть инструменты этой сессии.
 Для проверки самих схем используйте `openspec schema validate task`, `lite`,
-`full`, `deep` и `bugfix`.
+`full` и `bugfix`.
 
 Вторая команда запрашивает версии обнаруженных пакетов Graphify и pi-fff
 у PyPI и npm. `not checked` означает, что сравнение не состоялось. Установка

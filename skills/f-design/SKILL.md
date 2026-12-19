@@ -1,13 +1,13 @@
 ---
 name: f-design
-description: Record technical choices, compatibility, risks and verification scenarios in design.md. Use only for the full and deep routes after proposal and specs are agreed.
+description: Record technical choices, compatibility, risks and verification scenarios in design.md. Use only for the full route after proposal and specs are agreed.
 ---
 
 # Decide how to build it
 
 Example: /skill:f-design Design the status filter storage and compatibility.
 
-Only in `full` and `deep`. Input: agreed `proposal.md`, `specs/**/*.md`,
+Only in `full`. Input: agreed `proposal.md`, `specs/**/*.md`,
 glossary, ADRs, code facts. Output: `design.md` — "how": context, decisions,
 boundaries, compatibility, risks, verification. Do not invent new trade-offs or
 boundaries: a surfaced trade-off returns to [f-proposal](../f-proposal/SKILL.md).

@@ -126,47 +126,8 @@ assert.equal(
   undefined,
 );
 
-// deep: post-apply code-review is the review artifact.
-const deep = {
-  schemaName: "deep",
-  applyRequires: ["tasks"],
-  artifacts: [
-    { id: "proposal", status: "done", requires: [] },
-    { id: "specs", status: "done", requires: ["proposal"] },
-    { id: "design", status: "done", requires: ["proposal", "specs"] },
-    { id: "plan", status: "done", requires: ["design"] },
-    { id: "plan-review", status: "done", requires: ["specs", "design", "plan"] },
-    { id: "tasks", status: "done", requires: ["plan-review", "plan"], outputPath: "tasks.md" },
-    { id: "code-review", status: "ready", requires: ["tasks"], outputPath: "code-review.md" },
-  ],
-};
-const deepPre = core.preApplyIds(deep.artifacts, deep.applyRequires, contract);
-assert.equal(deepPre.has("plan-review"), true);
-assert.equal(deepPre.has("tasks"), true);
-assert.equal(deepPre.has("code-review"), false);
-assert.equal(core.reviewArtifact(deep.artifacts, deepPre, contract).id, "code-review");
-const deepSteps = core.buildPath(deep, tasks, state, contract);
-assert.equal(deepSteps.some((s) => s.id === "review"), false);
-assert.deepEqual(
-  deepSteps.filter((s) => ["artifact:code-review"].includes(s.id)).map((s) => s.id),
-  ["artifact:code-review"],
-);
 assert.equal(core.hasApprovedVerdict("Verdict: CHANGES_REQUESTED"), false);
 assert.equal(core.hasApprovedVerdict("## Verdict\n\nVerdict: APPROVED"), true);
-const deepReviewedTasks = core.parseTasks("- [x] 1.1 done\n");
-assert.match(
-  core.archiveBlocker({ ...state, approved: true, verified: true }, deepReviewedTasks, deep.artifacts, { applyRequires: deep.applyRequires, contract }),
-  /code-review/,
-);
-const deepDone = deep.artifacts.map((a) => (a.id === "code-review" ? { ...a, status: "done" } : a));
-assert.equal(
-  core.archiveBlocker({ ...state, approved: true, verified: true }, deepReviewedTasks, deepDone, {
-    applyRequires: deep.applyRequires,
-    reviewApproved: true,
-    contract,
-  }),
-  undefined,
-);
 JS
 
 # Extension installation.

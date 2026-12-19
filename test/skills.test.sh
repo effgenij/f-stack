@@ -11,7 +11,7 @@ install_skills
 [[ ! -e "$project/openspec" ]]
 skills="$project/.agents/skills"
 diff -r "$root/skills" "$skills"
-for name in f-stack f-explore f-search f-proposal f-diagnose f-spec f-design \
+for name in f-stack f-stack-plan f-explore f-search f-proposal f-diagnose f-spec f-design \
 	f-tasks f-apply f-implement f-tdd f-refactor f-verify f-review f-pr f-qa \
 	f-retro f-adr f-glossary f-doubt f-doctor; do
 	file="$skills/$name/SKILL.md"
@@ -81,8 +81,11 @@ pipe_install --with-roles --with-ensemble
 diff -r "$root/agents" .pi/agents
 diff -r "$root/skills" .agents/skills
 diff "$root/templates/teams/f-stack-apply.team.json" .agents/teams/f-stack-apply.team.json
+diff "$root/templates/teams/f-stack-plan.team.json" .agents/teams/f-stack-plan.team.json
+for schema_dir in openspec/schemas/*; do
+	[ "${schema_dir##*/}" != deep ] || exit 1
+done
 diff -r "$root/schemas/full" openspec/schemas/full
-diff -r "$root/schemas/deep" openspec/schemas/deep
 diff -r "$root/schemas/lite" openspec/schemas/lite
 diff -r "$root/schemas/task" openspec/schemas/task
 diff -r "$root/schemas/bugfix" openspec/schemas/bugfix
@@ -102,5 +105,6 @@ diff -r "$tmp/before" .
 pipe_install --update
 diff -r "$root/skills" .agents/skills
 cmp "$root/templates/teams/f-stack-apply.team.json" .agents/teams/f-stack-apply.team.json
+cmp "$root/templates/teams/f-stack-plan.team.json" .agents/teams/f-stack-plan.team.json
 [[ -z $(ls -A "$TMPDIR") ]]
 echo 'ok: clean project, repeat, config, conflict, symlink, update, backup and stdin'

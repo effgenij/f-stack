@@ -2,6 +2,13 @@
 
 ## 0.6.0
 
+- Добавлен опциональный Orca Ensemble backend планирования: скилл
+  `f-stack-plan` (по явному запросу для `lite`/`full`, отдельный meta-worktree
+  через `orca-cli`, роли `explorer`/`writer`/`doubt`, остановка до Apply) и
+  шаблон `.agents/teams/f-stack-plan.team.json` (ADR-0004).
+- Схема `deep` удалена из поставки, роутинга, установки, `f-doctor` и тестов;
+  в поставке остаются `task`, `lite`, `full`, `bugfix`. Краткое историческое
+  описание схемы сохранено в [руководстве](docs/guide.md).
 - Проект и репозиторий переименованы в `f-stack`: GitHub `effgenij/f-stack`,
   установщик и ссылки используют `f-stack`, резервные копии — `~/.local/state/f-stack/`.
 - Расширение Pi: команда `/f-stack` вместо `/eff`; инструменты `f_route`,

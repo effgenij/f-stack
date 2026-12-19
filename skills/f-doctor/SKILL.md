@@ -19,7 +19,7 @@ Run from the project root. Resolve the helper relative to this skill directory.
 3. Distinguish missing required skill files from optional capabilities. If Python
    is absent, report the helper as unavailable and inspect files manually.
    For schemas, validate installed ones with `openspec schema validate task`,
-   `lite`, `full`, `deep` and `bugfix`. For delegation compare the profiles with
+   `lite`, `full` and `bugfix`. For delegation compare the profiles with
    the host's available agent types and permitted models. Do not start workers or
    claim that authentication, model access or graph freshness was verified
    from file presence.

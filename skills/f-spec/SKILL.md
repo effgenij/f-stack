@@ -1,6 +1,6 @@
 ---
 name: f-spec
-description: Write the observable behavior delta into specs/**/*.md from the agreed proposal. Use for specs in lite, full, deep and bugfix routes.
+description: Write the observable behavior delta into specs/**/*.md from the agreed proposal. Use for specs in lite, full and bugfix routes.
 ---
 
 # Write the behavior delta
@@ -19,7 +19,7 @@ Example: /skill:f-spec Write the delta for the status filter from proposal.md.
    invent a new test harness. Use glossary terms and link to ADRs.
 5. Stop before tasks and code. A new trade-off goes back to
    [f-proposal](../f-proposal/SKILL.md); a technical choice to
-   [f-design](../f-design/SKILL.md) (full/deep).
+   [f-design](../f-design/SKILL.md) (full).
 
 Do not copy `context` or `rules` from the schema into the document. Do not add
 a Gherkin runner. Gherkin-style `Given/When/Then` scenarios belong to the

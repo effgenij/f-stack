@@ -12,7 +12,7 @@ from importlib import metadata
 from pathlib import Path
 
 SKILLS = [
-    "f-stack", "f-explore", "f-search", "f-proposal", "f-diagnose", "f-spec",
+    "f-stack", "f-stack-plan", "f-explore", "f-search", "f-proposal", "f-diagnose", "f-spec",
     "f-design", "f-tasks", "f-apply", "f-implement", "f-tdd", "f-refactor",
     "f-verify", "f-review", "f-pr", "f-qa", "f-retro", "f-adr", "f-glossary",
     "f-doubt", "f-doctor",
@@ -24,7 +24,7 @@ HELPERS = (
     "f-verify/scripts/check.py",
     "f-apply/scripts/ensemble.py",
 )
-SCHEMAS = ("task", "lite", "full", "deep", "bugfix")
+SCHEMAS = ("task", "lite", "full", "bugfix")
 
 
 def graphify_version():

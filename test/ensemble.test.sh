@@ -29,11 +29,49 @@ for role in team["roles"]:
         assert word in low, (role["name"], word)
 assert team["candidates"] == []
 PY
+python3 - "$root/templates/teams/f-stack-plan.team.json" <<'PY'
+import json, sys
+team = json.load(open(sys.argv[1], encoding="utf-8"))
+assert team["version"] == 1
+assert team["name"] == "f-stack-plan"
+assert isinstance(team.get("goal"), str) and team["goal"].strip()
+assert team["mode"] == "team"
+assert team["autoApprove"] is False
+assert team["language"] == "en"
+assert team["lead"]["agent"] == "pi" and "model" not in team["lead"]
+names = {role["name"] for role in team["roles"]}
+assert names == {"explorer", "writer", "doubt"}, names
+skills = {
+    "explorer": ["f-explore", "f-search"],
+    "writer": ["f-proposal", "f-spec", "f-design", "f-tasks"],
+    "doubt": ["f-doubt", "f-review"],
+}
+for role in team["roles"]:
+    assert role["folders"] == []
+    assert "model" not in role
+    low = role["instructions"].lower()
+    for skill in skills[role["name"]]:
+        assert skill in role["instructions"], (role["name"], skill)
+    for word in ("commit", "push", "mr", "merge", "archive", "tracker"):
+        assert word in low, (role["name"], word)
+    assert "pass / issues / blocked" in low, role["name"]
+    if role["name"] == "writer":
+        assert "do not edit product code" in low
+    else:
+        assert "do not edit files" in low
+assert "own" in next(r for r in team["roles"] if r["name"] == "doubt")["instructions"].lower()
+assert team["candidates"] == []
+PY
+plan_skill="$root/skills/f-stack-plan/SKILL.md"
+grep -q 'orca worktree create' "$plan_skill"
+grep -q -- '--team f-stack-plan' "$plan_skill"
 mkdir -p "$tmp/project"
 cd "$tmp/project"
 sh "$root/install-skills.sh" . --with-ensemble >/dev/null
 test -f .agents/teams/f-stack-apply.team.json
+test -f .agents/teams/f-stack-plan.team.json
 cmp "$root/templates/teams/f-stack-apply.team.json" .agents/teams/f-stack-apply.team.json
+cmp "$root/templates/teams/f-stack-plan.team.json" .agents/teams/f-stack-plan.team.json
 
 # 2. Bridge works on a sample change with a fake Ensemble CLI.
 script="$root/skills/f-apply/scripts/ensemble.py"

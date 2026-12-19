@@ -408,6 +408,32 @@ change — ещё и совокупный diff. Для одной задачи �
 импортёра. После восстановления доступа сверить OpenSpec, Git и фактические
 результаты, повторить недостающие и устаревшие проверки без второго журнала стадий.
 
+### Orca Ensemble как backend Plan
+
+По явному запросу пользователя планирование change для схем `lite` и `full`
+может идти через Orca Ensemble (плагин Orca). `task` и `bugfix` планируются
+обычной сессией. Скилл `f-stack-plan` через `orca-cli` создаёт отдельный
+worktree метарепозитория (`orca worktree create`) и запускает в нём команду
+`orca-ensemble start <worktree-path> --team f-stack-plan --mode team`;
+эквивалент — `orca-ensemble start <meta> --team f-stack-plan --mode team
+--worktree <slug>`. Артефакты change лежат в `openspec/changes/<id>/` этого
+worktree, соседние change'и используют разные worktree; продуктовые
+репозитории не затрагиваются. Team-файл `f-stack-plan` задаёт `mode: team`,
+`autoApprove: false` и роли `explorer` (факты, read-only), `writer` (артефакты
+по согласованным решениям) и `doubt` (адверсариальная проверка, в проектном
+файле может быть модель другого провайдера). Лид — единственный, кто
+общается с пользователем: предлагает нумерованные варианты, grilling только
+в спорной ветке, `writer` пишет `proposal` → `specs` → `design` → `tasks`
+только после согласия, находки `doubt` возвращаются `writer` (≤3 раунда),
+смена контракта — пользователю в `f-proposal`. Подтверждение брифа — это
+разрешение планирования, а не Apply: после показа финального плана команда
+останавливается до явного «реализуй», Apply остаётся отдельной стадией
+(субагенты Pi или опциональный `f-stack-apply`). Членам plan-команды
+запрещены правки кода, commit, push, MR, merge, архив и трекер. Если Orca,
+Ensemble, `agent-team` или team-файл недоступны, скилл называет причину и
+остаётся на обычной сессии. Решение —
+[ADR-0004](adr/0004-orca-ensemble-plan.md).
+
 ### Orca Ensemble как backend Apply
 
 `f-apply` может выполнять задачи согласованного change через Orca Ensemble

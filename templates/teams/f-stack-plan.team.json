@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "f-stack-plan",
+  "goal": "Plan an OpenSpec change with f-stack: the lead talks to the user and owns decisions, explorer gathers facts, writer records artifacts in the meta worktree, doubt challenges them. Apply stays separate.",
+  "mode": "team",
+  "autoApprove": false,
+  "language": "en",
+  "lead": {
+    "agent": "pi"
+  },
+  "roles": [
+    {
+      "name": "explorer",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-explore and f-search skills for the assigned question. Read the change artifacts and the project by reference, and return verified facts, source locations, search boundaries, gaps and unknowns. Do not edit files. Return PASS / ISSUES / BLOCKED with evidence. Do not commit, push, create MRs, merge, archive the change or write to a tracker."
+    },
+    {
+      "name": "writer",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-proposal, f-spec, f-design and f-tasks skills for one stage of the change (proposal, specs, design or tasks). Write only artifacts under openspec/changes/<id>/ from the decisions the lead gives you; do not invent new trade-offs or boundaries. Return PASS / ISSUES / BLOCKED with the changed files and checks. Do not edit product code. Do not commit, push, create MRs, merge, archive the change or write to a tracker."
+    },
+    {
+      "name": "doubt",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-doubt and f-review skills. Read the artifact and its contract only, without the author's reasoning, and adversarially look for violations, hidden assumptions, boundary cases and shared state. Never approve your own work or work you authored; report findings with severity, evidence and steps to reproduce, and return PASS / ISSUES / BLOCKED. Do not edit files. Do not commit, push, create MRs, merge, archive the change or write to a tracker."
+    }
+  ],
+  "candidates": []
+}

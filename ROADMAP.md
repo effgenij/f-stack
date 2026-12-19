@@ -9,9 +9,11 @@
 [Основные процессы](docs/workflows.md#карта-процессов) согласованы до
 [Finish](docs/workflows.md#завершение-в-f-pr) включительно.
 Версия 0.6.0 — переименование в `f-stack`: репозиторий `effgenij/f-stack`,
-команда `/f-stack`, инструменты `f_route`, `f_status`, `f_done`; в 0.5.0 —
-переработанный стек: 21 скилл `f-*`, пять схем (`task`, `lite`, `full`, `deep`,
-`bugfix`), шесть ролей и расширение Pi. Решения — в
+команда `/f-stack`, инструменты `f_route`, `f_status`, `f_done`, опциональные
+Ensemble backend'ы Apply и Plan: 22 скилла `f-*`, четыре схемы (`task`,
+`lite`, `full`, `bugfix`), шесть ролей и расширение Pi. В 0.5.0 —
+переработанный стек из 21 скилла `f-*` и пяти схем (`task`, `lite`, `full`,
+`deep`, `bugfix`). Решения — в
 [redesign-decisions](docs/redesign-decisions.md).
 [Руководство](docs/guide.md) описывает запуск и настройку. Далее — пройти
 реальную фичу от частичного ответа на план до Apply, независимого ревью

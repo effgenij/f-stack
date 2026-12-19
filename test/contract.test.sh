@@ -16,7 +16,8 @@ const schemaIds = readdirSync(path.join(root, "schemas"))
   .filter((n) => !LEGACY.has(n) && existsSync(path.join(root, "schemas", n, "schema.yaml")));
 
 // 1. Contract routes and schema directories match one-to-one.
-assert.deepEqual([...schemaIds].sort(), [...Object.keys(contract.routes)].sort(), "routes vs schemas");
+assert.deepEqual([...schemaIds].sort(), ["bugfix", "full", "lite", "task"], "schemas");
+assert.deepEqual([...Object.keys(contract.routes)].sort(), [...schemaIds].sort(), "routes vs schemas");
 
 for (const id of schemaIds) {
   const dir = path.join(root, "schemas", id);
