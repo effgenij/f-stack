@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "name": "f-stack-apply",
+  "goal": "Apply an agreed OpenSpec change with f-stack: tasks from tasks.md go to fresh members, results return to the coordinator, publication stays with the coordinator.",
+  "mode": "delegation",
+  "autoApprove": false,
+  "language": "en",
+  "lead": {
+    "agent": "pi"
+  },
+  "roles": [
+    {
+      "name": "implementer",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-implement skill for one task from openspec/changes/<id>/tasks.md (f-tdd for behavior, f-refactor after GREEN). Read the change artifacts by reference and keep to the task boundaries. Return PASS / ISSUES / BLOCKED with the exact diff, checks and blockers. Do not commit, push, create MRs, merge, archive the change or write to a tracker."
+    },
+    {
+      "name": "verifier",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-verify skill for one task or the whole change: check each acceptance criterion against the observed result and report PASS / FAIL / BLOCKED / SKIPPED / NOT_APPLICABLE with commands and version. Do not edit code, commit, push, create MRs, merge, archive or write to a tracker."
+    },
+    {
+      "name": "reviewer",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-review skill on the specified revision in a fresh context. Review the Spec and Standards axes, report reproducible findings and never approve work you authored. Do not edit code, commit, push, create MRs, merge, archive or write to a tracker."
+    },
+    {
+      "name": "debugger",
+      "agent": "pi",
+      "folders": [],
+      "instructions": "Follow the f-diagnose skill: find the cause of an unclear failure with minimal reproductions and one hypothesis at a time. Report facts, excluded causes and what is still unknown. Do not edit code, commit, push, create MRs, merge, archive or write to a tracker."
+    }
+  ],
+  "candidates": []
+}

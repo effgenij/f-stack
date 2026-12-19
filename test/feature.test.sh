@@ -21,7 +21,7 @@ echo mine > openspec/schemas/lite/schema.yaml
 mkdir -p openspec/changes/ongoing
 echo untouched > openspec/changes/ongoing/tasks.md
 install_feature --update
-backups=("$tmp/home"/.local/state/effstack/backups/*)
+backups=("$tmp/home"/.local/state/f-stack/backups/*)
 [[ ${#backups[@]} == 1 ]]
 grep -qx edited "${backups[0]}/openspec/schemas/full/templates/design.md"
 grep -qx mine "${backups[0]}/openspec/schemas/lite/schema.yaml"

@@ -1,4 +1,4 @@
-# Установка и обновление effstack 0.5.0
+# Установка и обновление f-stack 0.6.0
 
 Запускайте команды из корня рабочего проекта. Для home repo это каталог общего
 `openspec/`. Pi во вложенном Git-репозитории может не увидеть скиллы родителя.
@@ -17,15 +17,18 @@ openspec init --tools agents,pi --scope project --language ru
 версию и удаляет временный каталог при выходе. Постоянный клон не нужен.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas
+curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- . --with-schemas
 ```
 
 Для шести профилей добавьте `--with-roles`. Они появятся в `.pi/agents/`.
 Нужен плагин `@tintinweb/pi-subagents`. Проверьте [модели](guide.md#роли-и-модели)
-перед запуском. Скриптам диагностики, контекста и проверки нужен Python 3.9+.
+перед запуском. Для шаблона команды Orca Ensemble добавьте `--with-ensemble`:
+скрипт копирует `templates/teams/f-stack-apply.team.json` в
+`.agents/teams/f-stack-apply.team.json`. Скриптам диагностики, контекста и
+проверки нужен Python 3.9+.
 
 Из распакованного релиза без сети можно запустить
-`sh /path/to/effstack/install-skills.sh . --with-schemas`.
+`sh /path/to/f-stack/install-skills.sh . --with-schemas`.
 
 Для установки только скиллов уберите `--with-schemas` и пропустите команды
 OpenSpec. Legacy-схемы и прежний `install.sh` — в ветке `archive/expec-legacy`.
@@ -51,28 +54,47 @@ OpenSpec. Legacy-схемы и прежний `install.sh` — в ветке `ar
 для полного маршрута с ревью плана — `deep`, для дефекта — `bugfix`.
 Проверьте результат командой `openspec status --change <id>` с фактическим ID.
 
+## Переход с effstack 0.5.x
+
+В 0.6.0 имена несовместимы: команда `/f-stack`, инструменты `f_route`,
+`f_status`, `f_done`, файлы `f-stack*`, состояние `f-stack-state`. Старые
+имена не поддерживаются. Перед установкой удалите из проекта прежние файлы
+(они вне управления установщика):
+
+- `.pi/extensions/effstack.ts`, `.pi/extensions/effstack-core.ts`,
+  `.pi/extensions/lib/effstack-core.ts`, `.pi/extensions/effstack-route.json`;
+- `.agents/teams/effstack-apply.team.json`;
+- старые каталоги `eff-*` в `.agents/skills/` и `.pi/agents/`, если оставались.
+
+Резервные копии прежних установок лежат в `~/.local/state/effstack/backups/...`,
+новые — в `~/.local/state/f-stack/backups/...`. Состояние сессий Pi со старым
+`effstack-state` не переносится. После установки откройте `/reload` или новую
+сессию Pi: старые инструменты `eff_*` исчезнут, появятся `f_route`,
+`f_status`, `f_done` и команда `/f-stack`.
+
 ## Обновление
 
 Для перехода с 0.4.0 и ранее используйте установщик новой версии.
 Перед запуском в корне проекта проверьте локальные правки.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas --update
+curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- . --with-schemas --update
 ```
 
 Для будущих обновлений замените тег в URL на нужный из
-[списка релизов](https://github.com/effgenij/effstack/releases). Для обновления
+[списка релизов](https://github.com/effgenij/f-stack/releases). Для обновления
 только скиллов уберите `--with-schemas`. Повторите проверки схем и `/reload`.
 
 - Без `--update` конфликт останавливает установку до записи в проект.
 - С `--update` отличающиеся файлы из поставки **заменяются целиком**. Локальные
   правки не объединяются. До замены скрипт выводит путь к резервной копии
-  в `~/.local/state/effstack/backups/update.XXXXXXXX/`. Одинаковые файлы
+  в `~/.local/state/f-stack/backups/update.XXXXXXXX/`. Одинаковые файлы
   пропускаются, новые добавляются. Симлинки в управляемых путях не заменяются.
 - Профили в `.pi/agents/` обновляются только при `--with-roles --update`.
   Без `--with-roles` локальный выбор моделей останется без изменений.
-- Скрипт управляет `SKILL.md` и скриптами в `.agents/skills/` и, по флагу,
-  `schema.yaml` и шаблонами в `openspec/schemas/{task,lite,full,deep,bugfix}/`. Он не меняет
+- Скрипт управляет `SKILL.md` и скриптами в `.agents/skills/`, по флагу
+  `--with-ensemble` — файлом `.agents/teams/f-stack-apply.team.json`, и, по
+  флагу, `schema.yaml` и шаблонами в `openspec/schemas/{task,lite,full,deep,bugfix}/`. Он не меняет
   `openspec/config.yaml`, спеки, открытые changes и другие файлы проекта.
   Обновление схем меняет инструкции для использующих их открытых changes.
 
@@ -83,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-sk
 каталог, сравните версии и при необходимости восстановите файл:
 
 ```sh
-backup="$HOME/.local/state/effstack/backups/update.XXXXXXXX"
+backup="$HOME/.local/state/f-stack/backups/update.XXXXXXXX"
 file='.agents/skills/f-stack/SKILL.md'
 diff -u "$backup/$file" "$file"
 # Только если нужно вернуть прежнее содержимое

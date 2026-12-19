@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Fake orca-ensemble CLI for tests: serves report/status from FAKE_ENSEMBLE_DIR,
+# or fails like an unavailable Orca when FAKE_ENSEMBLE_DOWN=1.
+set -euo pipefail
+if [ "${FAKE_ENSEMBLE_DOWN:-0}" = "1" ]; then
+	printf '{"ok":false,"error":"orca-ensemble: Orca with the Ensemble plugin is not running"}\n' >&2
+	exit 2
+fi
+command=${1:-help}
+session=${2:-}
+dir=${FAKE_ENSEMBLE_DIR:?FAKE_ENSEMBLE_DIR is required}
+case "$command" in
+report)
+	file="$dir/report.json"
+	;;
+status)
+	file="$dir/status.json"
+	;;
+*)
+	printf 'fake orca-ensemble: unsupported command %s\n' "$command" >&2
+	exit 1
+	;;
+esac
+if [ ! -f "$file" ]; then
+	printf '{"ok":false,"error":"No session %s"}\n' "$session" >&2
+	exit 1
+fi
+cat "$file"

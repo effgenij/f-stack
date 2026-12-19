@@ -20,6 +20,8 @@ assert r['skills']['missing'] == [] and r['skills']['found'] == 21
 assert r['missing_helpers'] == []
 assert r['fff']['session'] == 'unknown' and r['updates'] == 'not checked'
 assert r['schemas']['full'] == 'missing' and r['schemas']['task'] == 'missing'
+assert set(r['ensemble']) == {'orca', 'agent_team', 'orca_ensemble', 'socket'}
+assert all(isinstance(v, bool) for v in r['ensemble'].values())
 PY
 # Exercise registry parsing without contacting external services.
 python3 - "$doctor" <<'PY'
@@ -33,6 +35,15 @@ spec.loader.exec_module(d)
 args = SimpleNamespace(fff='available', updates=False)
 with patch.object(d, 'HTTPSConnection') as https:
     assert d.inspect(Path.cwd(), args)['fff']['session'] == 'available'
+    with patch.object(d.shutil, 'which', return_value=None):
+        missing = d.inspect(Path.cwd(), args)['ensemble']
+        assert missing == {'orca': False, 'agent_team': False, 'orca_ensemble': False, 'socket': False}
+        d.ensemble_status()
+        import os, tempfile
+        with tempfile.NamedTemporaryFile() as binary:
+            os.chmod(binary.name, 0o755)
+            with patch.dict(os.environ, {'ORCA_ENSEMBLE_BIN': binary.name}):
+                assert d.ensemble_status()['orca_ensemble'] is True
     https.assert_not_called()
     response = https.return_value.getresponse.return_value
     response.status = 200
@@ -71,7 +82,7 @@ rc=0
 python3 "$check" -- python3 -c 'import sys; print("private message", file=sys.stderr); sys.exit(7)' > "$tmp/fail" || rc=$?
 [[ $rc == 7 ]]
 rc=0
-python3 "$check" -- effstack-nonexistent-tool > "$tmp/missing" || rc=$?
+python3 "$check" -- f-stack-nonexistent-tool > "$tmp/missing" || rc=$?
 [[ $rc == 127 ]]
 python3 - "$tmp" <<'PY'
 import json, sys

@@ -26,7 +26,7 @@ jobs:
           node-version: "22"
 
       - name: Установить OpenSpec 2.x
-        run: npm install -g @fission-ai/openspec@2.3.0
+        run: npm install -g @fission-ai/openspec@2.4.1
 
       - name: Версия
         run: openspec --version
@@ -40,11 +40,14 @@ jobs:
       - name: Проверить маршруты Feature
         run: bash test/feature.test.sh
 
-      - name: Проверить расширение effstack
+      - name: Проверить расширение f-stack
         run: bash test/extension.test.sh
 
       - name: Проверить контракт маршрутов
         run: bash test/contract.test.sh
+
+      - name: Проверить мост Orca Ensemble
+        run: bash test/ensemble.test.sh
 
       - name: Проверить YAML схем
         run: |
@@ -74,7 +77,7 @@ jobs:
         run: >-
           shellcheck install-skills.sh
           test/skills.test.sh test/feature.test.sh
-          test/tools.test.sh test/extension.test.sh test/contract.test.sh
+          test/tools.test.sh test/extension.test.sh test/contract.test.sh test/ensemble.test.sh
 
       - name: typos
         uses: crate-ci/typos@6b8d5532f97e7efe2bf6907daac17b3c9f8926ba

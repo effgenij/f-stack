@@ -53,7 +53,7 @@ for (const id of contract.gates.postApply ?? []) {
 assert.ok(contract.gates.archiveRequires.every((id) => Object.hasOwn(contract.skills, id)));
 
 // 5. Extension must not hardcode schema/artifact names; it reads the contract.
-const ext = ["effstack.ts", "effstack-core.ts"].map((f) => readFileSync(path.join(root, "extensions", f), "utf8"));
+const ext = ["f-stack.ts", "lib/f-stack-core.ts"].map((f) => readFileSync(path.join(root, "extensions", f), "utf8"));
 for (const name of [...schemaIds, ...Object.keys(contract.skills)]) {
   for (const source of ext) {
     assert.ok(!new RegExp(`["'\`]${name}["'\`]`).test(source), `hardcoded ${name} in extension`);

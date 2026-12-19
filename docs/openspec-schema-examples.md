@@ -47,11 +47,11 @@
 | [`gitlab-tracked`](https://github.com/ricoyudog/openspec_gitflow_modified/blob/master/openspec/schemas/gitlab-tracked/schema.yaml) / [`github-tracked`](https://github.com/ricoyudog/openspec_gitflow_modified/blob/master/openspec/schemas/github-tracked/schema.yaml) | `proposal → specs → design → tasks` | `apply.instruction` с issue-dashboard и checkpoint-ами в GitLab/GitHub |
 | [`spec-driven` shadow](https://github.com/rlch/dotfiles/blob/main/dot_local/share/openspec/schemas/spec-driven/schema.yaml) | `proposal → specs → design → tasks` | копия встроенной схемы в пользовательском каталоге: порядок поиска project > user > package |
 
-## Что из этого следует для effstack
+## Что из этого следует для f-stack
 
 1. **`tracks` не обязан быть `tasks.md` в корне.** В четырёх схемах из обзора
    (`tdd`, `qrspi`, `subagent-spec-driven`, `e2e-runbooks`) трекается
-   `tests.md`, `plan.md` или `run.md`. `extensions/effstack.ts` сейчас читает
+   `tests.md`, `plan.md` или `run.md`. `extensions/f-stack.ts` сейчас читает
    `openspec/changes/<id>/tasks.md` напрямую — для чужих схем это ограничение;
    путь стоит брать из состояния OpenSpec (`apply.tracks`).
 2. **Артефакты после apply — существующая практика.** `verify.md`,
@@ -67,7 +67,7 @@
    не принуждением — это отмечают и авторы разборов TDD-схем. Короткие схемы
    плюс гейты в расширении дешевле длинного конвейера артефактов.
 5. **Гейт-артефакт перед apply** (`align`, `review`, `test-plan`) — рабочая
-   альтернатива нашему `/eff apply`, но слабее: файл пишет та же модель, а не
+   альтернатива нашему `/f-stack apply`, но слабее: файл пишет та же модель, а не
    человек.
 
 Наши схемы (`schemas/`): `task` (`tasks.md`), `lite` (`proposal → specs →

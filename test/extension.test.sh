@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Pure path/gating logic runs under plain Node.
-node --input-type=module - "$root/extensions/effstack-core.ts" "$root/contract/route.json" <<'JS'
+node --input-type=module - "$root/extensions/lib/f-stack-core.ts" "$root/contract/route.json" <<'JS'
 import assert from "node:assert/strict";
 const core = await import(process.argv[2]);
 
@@ -34,7 +34,7 @@ assert.deepEqual(steps.map((s) => s.id), [
   "verify", "artifact:code-review", "finish",
 ]);
 assert.equal(core.currentStep(steps).id, "apply");
-assert.match(core.currentStep(steps).label, /\/eff apply/);
+assert.match(core.currentStep(steps).label, /\/f-stack apply/);
 
 assert.equal(core.insideChange("openspec/changes/fix/proposal.md", "fix"), true);
 assert.equal(core.insideChange("src/app.ts", "fix"), false);
@@ -44,7 +44,74 @@ assert.equal(core.isMutatingCommand("echo x > src/a"), true);
 assert.equal(core.isArchiveCommand("openspec archive fix --yes"), true);
 
 const checkedTasks = core.parseTasks("- [x] 1.1 done\n");
-assert.match(core.archiveBlocker(state, checkedTasks, status.artifacts, { applyRequires: status.applyRequires, contract }), /\/eff apply/);
+assert.equal(checkedTasks[0].key, "1.1");
+const plainTasks = core.parseTasks("- [ ] first\n- [x] second\n");
+assert.deepEqual(plainTasks.map((t) => t.key), ["#1", "#2"]);
+assert.equal(core.addsCheckedBox("- [ ] 1.1 a\n- [ ] 1.2 b", "- [x] 1.1 a\n- [ ] 1.2 b"), true);
+assert.deepEqual(core.newlyCheckedTasks("- [ ] 1.1 a\n- [ ] 1.2 b", "- [x] 1.1 a\n- [ ] 1.2 b").map((t) => t.key), ["1.1"]);
+assert.equal(core.newlyCheckedTasks("- [x] 1.1 a", "- [x] 1.1 a").length, 0);
+
+// Per-task checkbox gate: no evidence, verify only, changes requested, approved.
+const gateContract = JSON.parse((await import("node:fs")).readFileSync(process.argv[3], "utf8"));
+const gateTask = { id: "task:1", key: "1.1", text: "1.1 do it", checked: false };
+assert.match(core.taskCheckBlocker({ taskEvidence: {} }, gateTask, gateContract), /доказательств задачи нет/);
+assert.match(core.taskCheckBlocker({ taskEvidence: { "1.1": { verified: { summary: "ok" } } } }, gateTask, gateContract), /step=review/);
+assert.match(
+  core.taskCheckBlocker({ taskEvidence: { "1.1": { review: { verdict: "changes_requested", round: 1, summary: "no" } } } }, gateTask, gateContract),
+  /step=verify/,
+);
+assert.equal(
+  core.taskCheckBlocker({ taskEvidence: { "1.1": { verified: { summary: "ok" }, review: { verdict: "approved", round: 1, summary: "ok" } } } }, gateTask, gateContract),
+  undefined,
+);
+assert.match(
+  core.taskCheckBlocker({ taskEvidence: { "1.1": { verified: { summary: "ok" }, review: { verdict: "approved", round: 4, summary: "ok" } } } }, gateTask, gateContract),
+  /лимит раундов/,
+);
+// Gate: per-task evidence on multi-task changes, never the global flag.
+const twoTasks = core.parseTasks("- [ ] 1.1 first\n- [ ] 1.2 second\n");
+assert.match(
+  core.checkboxGateBlocker({ verified: true, reviewed: true }, [twoTasks[1]], twoTasks, gateContract, true),
+  /доказательств задачи нет/,
+);
+assert.equal(
+  core.checkboxGateBlocker({ taskEvidence: { "1.2": { verified: { summary: "ok" }, review: { verdict: "approved", round: 1, summary: "ok" } } } }, [twoTasks[1]], twoTasks, gateContract, false),
+  undefined,
+);
+assert.match(
+  core.checkboxGateBlocker({ taskEvidence: {} }, [twoTasks[1]], twoTasks, gateContract, false),
+  /доказательств задачи нет/,
+);
+// Single-task legacy session still uses the global flags until evidence exists.
+const oneTask = core.parseTasks("- [ ] 1.1 only\n");
+assert.equal(core.checkboxGateBlocker({ verified: true, reviewed: true }, [oneTask[0]], oneTask, gateContract, true), undefined);
+assert.match(core.checkboxGateBlocker({ verified: false }, [oneTask[0]], oneTask, gateContract, false), /verify/);
+// Net-zero edits still surface the newly checked task.
+assert.deepEqual(core.newlyCheckedTasks("- [x] 1.1 a\n- [ ] 1.2 b", "- [ ] 1.1 a\n- [x] 1.2 b").map((t) => t.key), ["1.2"]);
+assert.deepEqual(core.newlyCheckedTasks("- [ ] 1.1 a", "- [x] 1.1 a").map((t) => t.key), ["1.1"]);
+
+// Publish actions and permissions.
+assert.equal(core.publishAction("git commit -m x"), "commit");
+assert.equal(core.publishAction("git -C . commit -m x"), "commit");
+assert.equal(core.publishAction("git -c user.name=x commit -m x"), "commit");
+assert.equal(core.publishAction("git --no-pager commit -m x"), "commit");
+assert.equal(core.publishAction("git push origin main"), "push");
+assert.equal(core.publishAction("git --git-dir=/tmp/repo push"), "push");
+assert.equal(core.publishAction("gh pr create --fill"), "mr");
+assert.equal(core.publishAction("glab mr create --yes"), "mr");
+assert.equal(core.publishAction("git merge feature"), "merge");
+assert.equal(core.publishAction("git merge-base main HEAD"), undefined);
+assert.equal(core.publishAction("git commit-tree abc"), undefined);
+assert.equal(core.publishAction("git push-lfs foo"), undefined);
+assert.equal(core.publishAction("openspec archive fix --yes"), "archive");
+assert.equal(core.publishAction("redmine issue close 12"), "tracker");
+assert.equal(core.publishAction("redmine issue list"), undefined);
+assert.equal(core.publishAction("git status"), undefined);
+assert.deepEqual(core.missingPermissions({}, "git commit -m x && git push"), ["commit", "push"]);
+assert.deepEqual(core.missingPermissions({ permissions: { commit: true } }, "git commit -m x && git push"), ["push"]);
+assert.deepEqual(core.missingPermissions({ permissions: { commit: true, push: true } }, "git commit -m x && git push"), []);
+
+assert.match(core.archiveBlocker(state, checkedTasks, status.artifacts, { applyRequires: status.applyRequires, contract }), /\/f-stack apply/);
 const applied = { ...state, approved: true };
 assert.match(core.archiveBlocker(applied, checkedTasks, status.artifacts, { applyRequires: status.applyRequires, contract }), /verify/);
 const verified = { ...applied, verified: true };
@@ -106,8 +173,8 @@ JS
 mkdir -p "$tmp/project"
 cd "$tmp/project"
 sh "$root/install-skills.sh" . --with-extension >/dev/null
-diff "$root/extensions/effstack.ts" .pi/extensions/effstack.ts
-diff "$root/extensions/effstack-core.ts" .pi/extensions/effstack-core.ts
+diff "$root/extensions/f-stack.ts" .pi/extensions/f-stack.ts
+diff "$root/extensions/lib/f-stack-core.ts" .pi/extensions/lib/f-stack-core.ts
 
 # Full flow against a fake Pi host when jiti is available (developer machine).
 jiti_cjs=""
@@ -126,7 +193,7 @@ if [ -z "$jiti_cjs" ] || [ -z "$pi_modules" ]; then
 fi
 openspec init --tools none --language ru --profile core --no-animation >/dev/null 2>&1
 sh "$root/install-skills.sh" . --with-schemas >/dev/null
-NODE_PATH="$pi_modules" node - "$jiti_cjs" "$root/extensions/effstack.ts" "$tmp/project" <<'JS'
+NODE_PATH="$pi_modules" node - "$jiti_cjs" "$root/extensions/f-stack.ts" "$tmp/project" <<'JS'
 const assert = require("node:assert/strict");
 const { execFile } = require("node:child_process");
 const fs = require("node:fs");
@@ -189,10 +256,13 @@ const edit = (p, oldText, newText) => ({
 (async () => {
   await handlers.session_start[0]({}, ctx);
 
+  // Publish commands are gated even before a change exists in the session.
+  assert.equal((await runToolCall(bash("git commit -m x"))).block, true);
+
   // Entry: several options are offered; the first (recommended) is picked.
   let offered = [];
   selectAnswer = (items) => { offered = items; return items[0]; };
-  const routed = await runTool("eff_route", {
+  const routed = await runTool("f_route", {
     changeId: "fix-export",
     task: "Экспорт падает на пустом списке",
     options: [
@@ -220,7 +290,7 @@ const edit = (p, oldText, newText) => ({
   fs.writeFileSync(path.join(dir, "tasks.md"), "## 1. Fix\n- [ ] 1.1 Failing export test and minimal fix\n");
 
   // Apply requires the user command.
-  await commands.eff.handler("apply", ctx);
+  await commands["f-stack"].handler("apply", ctx);
   assert.equal((await runToolCall(write("src/app.js", "fixed"))).block, undefined);
 
   // Checking off a task before verify+review is blocked.
@@ -232,34 +302,44 @@ const edit = (p, oldText, newText) => ({
   assert.equal((await runToolCall(bash("openspec archive fix-export --yes"))).block, true);
 
   // Verify, then review rounds up to three.
-  const verified = await runTool("eff_done", { step: "verify", summary: "RED then GREEN, original scenario passed" });
+  const verified = await runTool("f_done", { step: "verify", summary: "RED then GREEN, original scenario passed" });
   assert.match(verified.content[0].text, /Verify записан/);
-  const round1 = await runTool("eff_done", { step: "review", summary: "fix needed", verdict: "changes_requested" });
+  const round1 = await runTool("f_done", { step: "review", summary: "fix needed", verdict: "changes_requested" });
   assert.match(round1.content[0].text, /раунд 1\/3/);
-  await runTool("eff_done", { step: "verify", summary: "re-run after fix" });
-  const round2 = await runTool("eff_done", { step: "review", summary: "ok", verdict: "approved" });
+  await runTool("f_done", { step: "verify", summary: "re-run after fix" });
+  const round2 = await runTool("f_done", { step: "review", summary: "ok", verdict: "approved" });
   assert.match(round2.content[0].text, /раунд 2\/3/);
 
-  // After verify and an APPROVED code-review artifact the task may be checked.
-  const stillBlocked = await runToolCall(edit("openspec/changes/fix-export/tasks.md", "- [ ] 1.1", "- [x] 1.1"));
-  assert.equal(stillBlocked.block, true);
-  fs.writeFileSync(path.join(dir, "code-review.md"), "## Verdict\n\nVerdict: APPROVED\n");
+  // After a per-task approved review the task may be checked (final code-review is still required for archive).
   assert.equal((await runToolCall(edit("openspec/changes/fix-export/tasks.md", "- [ ] 1.1", "- [x] 1.1"))).block, undefined);
+  fs.writeFileSync(path.join(dir, "code-review.md"), "## Verdict\n\nVerdict: APPROVED\n");
   fs.writeFileSync(path.join(dir, "tasks.md"), "## 1. Fix\n- [x] 1.1 Failing export test and minimal fix\n");
 
-  // Archive is allowed once the change has its code-review artifact.
+  // Publish commands need a recorded permission; /f-stack permit records it.
+  const commitBlocked = await runToolCall(bash("git commit -m x"));
+  assert.equal(commitBlocked.block, true);
+  assert.match(commitBlocked.reason, /\/f-stack permit commit/);
+  await commands["f-stack"].handler("permit commit arch", ctx);
+  assert.equal((await runToolCall(bash("git commit -m x"))).block, true);
+  await commands["f-stack"].handler("permit commit,push,mr,merge,archive", ctx);
+  assert.equal((await runToolCall(bash("git commit -m x"))).block, undefined);
+  const archiveWithoutPermit = await runTool("f_status", {});
+  assert.match(archiveWithoutPermit.content[0].text, /Разрешения публикации: commit, push, mr, merge, archive/);
+
+  // Archive is allowed once the change has its code-review artifact and the permit.
   assert.equal((await runToolCall(bash("openspec archive fix-export --yes"))).block, undefined);
 
-  const status = await runTool("eff_status", {});
+  const status = await runTool("f_status", {});
   assert.match(status.content[0].text, /fix-export/);
 
-  // The fourth review round is refused.
-  const entry = { customType: "effstack-state", type: "custom", data: {
+  // The fourth review round is refused (per-task round limit).
+  const entry = { customType: "f-stack-state", type: "custom", data: {
     changeId: "fix-export", schema: "bugfix", approved: true, verified: true,
     reviewed: false, reviewRounds: 3,
+    taskEvidence: { "1.1": { review: { verdict: "changes_requested", round: 3, summary: "no" } } },
   } };
   entries.push(entry);
-  const fourth = await runTool("eff_done", { step: "review", summary: "again", verdict: "approved" });
+  const fourth = await runTool("f_done", { step: "review", summary: "again", verdict: "approved" });
   assert.match(fourth.content[0].text, /Лимит 3 раундов ревью/);
 
   console.log("extension flow ok");

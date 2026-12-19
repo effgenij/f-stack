@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the effstack Pi extension: path derivation from OpenSpec
+ * Pure helpers for the f-stack Pi extension: path derivation from OpenSpec
  * state and the gate decisions. No Pi imports, so they run under plain Node.
  */
 
@@ -21,6 +21,8 @@ export interface ChangeStatus {
 
 export interface TaskItem {
   id: string;
+  /** Stable key from the task number ("1.1", "1") or "#N" when the line has no number. */
+  key: string;
   text: string;
   checked: boolean;
 }
@@ -46,24 +48,54 @@ export interface RouteContract {
     review?: { artifact: string; verdict: string; maxRounds: number };
     postApply?: string[];
     archiveRequires?: string[];
+    publish?: PublishAction[];
   };
 }
 
-export interface EffState {
+export type PublishAction = "commit" | "push" | "mr" | "merge" | "archive" | "tracker";
+
+export const DEFAULT_PUBLISH_ACTIONS: PublishAction[] = [
+  "commit",
+  "push",
+  "mr",
+  "merge",
+  "archive",
+  "tracker",
+];
+
+export interface TaskEvidence {
+  verified?: { version?: string; summary: string };
+  review?: { verdict: "approved" | "changes_requested"; round: number; summary: string };
+}
+
+export interface FStackState {
   changeId?: string;
   schema?: string;
   approved?: boolean;
   verified?: boolean;
   reviewed?: boolean;
   reviewRounds?: number;
+  /** Per-task verify/review evidence, keyed like TaskItem.key. */
+  taskEvidence?: Record<string, TaskEvidence>;
+  /** Explicit user permissions for publishing actions (/f-stack permit). */
+  permissions?: Partial<Record<PublishAction, true>>;
 }
 
 export function parseTasks(markdown: string): TaskItem[] {
   const items: TaskItem[] = [];
   const re = /^\s*-\s*\[( |x|X)\]\s+(.+?)\s*$/gm;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(markdown)) !== null) {
-    items.push({ id: `task:${items.length + 1}`, text: m[2], checked: m[1].toLowerCase() === "x" });
+  for (;;) {
+    const m = re.exec(markdown);
+    if (m === null) break;
+    const text = m[2];
+    const numbered = /^(\d+(?:\.\d+)*)\.?\s+/.exec(text);
+    const index = items.length + 1;
+    items.push({
+      id: `task:${index}`,
+      key: numbered ? numbered[1] : `#${index}`,
+      text,
+      checked: m[1].toLowerCase() === "x",
+    });
   }
   return items;
 }
@@ -123,7 +155,7 @@ export function reviewMaxRounds(contract?: RouteContract): number {
 export function buildPath(
   status: ChangeStatus,
   tasks: TaskItem[],
-  state: EffState,
+  state: FStackState,
   contract?: RouteContract,
 ): PathStep[] {
   const steps: PathStep[] = [];
@@ -148,7 +180,7 @@ export function buildPath(
     id: "apply",
     label: state.approved
       ? "Apply: реализация по tasks.md"
-      : "Apply: ждёт разрешения (/eff apply)",
+      : "Apply: ждёт разрешения (/f-stack apply)",
     done: Boolean(state.approved) && allTasksDone,
   });
   for (const task of tasks) {
@@ -156,7 +188,7 @@ export function buildPath(
   }
   steps.push({
     id: "verify",
-    label: "Verify: подтвердить критерии (f-verify, затем eff_done)",
+    label: "Verify: подтвердить критерии (f-verify, затем f_done)",
     done: Boolean(state.verified),
   });
   if (!review) {
@@ -228,21 +260,21 @@ export interface ArchiveOptions {
 
 /** Reason the change may not be archived yet, or undefined when allowed. */
 export function archiveBlocker(
-  state: EffState,
+  state: FStackState,
   tasks: TaskItem[],
   artifacts: ArtifactStatus[],
   options: ArchiveOptions = {},
 ): string | undefined {
-  if (!state.approved) return "нет разрешения Apply (/eff apply)";
+  if (!state.approved) return "нет разрешения Apply (/f-stack apply)";
   if (tasks.length === 0) return "в tasks.md нет задач";
   if (!tasks.every((t) => t.checked)) return "не все задачи tasks.md отмечены";
-  if (!state.verified) return "не зафиксирован результат verify (eff_done step=verify)";
+  if (!state.verified) return "не зафиксирован результат verify (f_done step=verify)";
   const pre = preApplyIds(artifacts, options.applyRequires, options.contract);
   const review = reviewArtifact(artifacts, pre, options.contract);
   if (review) {
     if (!options.reviewApproved) return `в ${review.id} нужен вердикт APPROVED`;
   } else if (!state.reviewed) {
-    return "нет одобренного ревью (eff_done step=review verdict=approved)";
+    return "нет одобренного ревью (f_done step=review verdict=approved)";
   }
   for (const artifact of artifacts) {
     if (!pre.has(artifact.id) && artifact.status !== "done") {
@@ -255,4 +287,88 @@ export function archiveBlocker(
 /** True when new text checks more boxes than old text. */
 export function addsCheckedBox(oldText: string, newText: string): boolean {
   return countChecked(newText) > countChecked(oldText);
+}
+
+/** Tasks newly checked in newText compared with oldText, matched by key. */
+export function newlyCheckedTasks(oldText: string, newText: string): TaskItem[] {
+  const before = new Map(parseTasks(oldText).map((task) => [task.key, task.checked]));
+  return parseTasks(newText).filter((task) => task.checked && !before.get(task.key));
+}
+
+/**
+ * Blocker for newly checked boxes: per-task evidence always, except legacy sessions
+ * (no taskEvidence at all) on a single-task change, where the old global flags apply.
+ */
+export function checkboxGateBlocker(
+  state: FStackState,
+  newly: TaskItem[],
+  allTasks: TaskItem[],
+  contract: RouteContract | undefined,
+  legacyApproved: boolean,
+): string | undefined {
+  if (newly.length === 0) return undefined;
+  const hasEvidence = Object.keys(state.taskEvidence ?? {}).length > 0;
+  const legacy = !hasEvidence && allTasks.length <= 1;
+  if (legacy) {
+    if (!state.verified) return "отмечать задачи можно только после f_done step=verify";
+    if (!legacyApproved) return "отмечать задачи выполненными можно только после одобренного f_done step=review";
+    return undefined;
+  }
+  for (const task of newly) {
+    const blocker = taskCheckBlocker(state, task, contract);
+    if (blocker) return blocker;
+  }
+  return undefined;
+}
+
+/** Why a task may not be checked off yet, or undefined when its evidence is complete. */
+export function taskCheckBlocker(
+  state: FStackState,
+  task: TaskItem,
+  contract?: RouteContract,
+): string | undefined {
+  const evidence = state.taskEvidence?.[task.key];
+  if (!evidence) return `отмечать задачу ${task.key} можно только после f_done step=verify и step=review с task=${task.key} (доказательств задачи нет)`;
+  if (!evidence.verified) return `отмечать задачу ${task.key} можно только после f_done step=verify task=${task.key}`;
+  if (!evidence.review || evidence.review.verdict !== "approved") return `отмечать задачу ${task.key} можно только после одобренного f_done step=review task=${task.key} verdict=approved`;
+  if (evidence.review.round > reviewMaxRounds(contract)) return `у задачи ${task.key} исчерпан лимит раундов ревью`;
+  return undefined;
+}
+
+const PUBLISH_PATTERNS: Record<PublishAction, RegExp[]> = {
+  archive: [/(^|[^a-z-])openspec\s+archive\b/i],
+  commit: [/\bgit(?:\s+(?:-[cC]\s+\S+|-[A-Za-z]|--[a-z][a-z-]*(?:=\S+)?))*\s+commit(?![\w-])/i],
+  push: [/\bgit(?:\s+(?:-[cC]\s+\S+|-[A-Za-z]|--[a-z][a-z-]*(?:=\S+)?))*\s+push(?![\w-])/i],
+  mr: [/\bgh\s+pr\s+create\b/i, /\bglab\s+mr\s+create\b/i],
+  merge: [
+    /\bgit(?:\s+(?:-[cC]\s+\S+|-[A-Za-z]|--[a-z][a-z-]*(?:=\S+)?))*\s+merge(?![\w-])/i,
+    /\bgh\s+pr\s+merge\b/i,
+    /\bglab\s+mr\s+merge\b/i,
+  ],
+  tracker: [
+    /\bredmine\b[^|;&]*\b(create|update|close|delete|comment|log)\b/i,
+    /\bgh\s+issue\s+(create|comment|close|edit|delete)\b/i,
+    /\bglab\s+issue\s+(create|comment|close|edit|delete)\b/i,
+  ],
+};
+
+/** Publishing actions present in a shell command, in contract order. */
+export function publishActions(command: string, contract?: RouteContract): PublishAction[] {
+  const configured = contract?.gates.publish;
+  const actions = configured ?? DEFAULT_PUBLISH_ACTIONS;
+  return actions.filter((action) => (PUBLISH_PATTERNS[action] ?? []).some((re) => re.test(command)));
+}
+
+/** First publishing action in the command, if any. */
+export function publishAction(command: string, contract?: RouteContract): PublishAction | undefined {
+  return publishActions(command, contract)[0];
+}
+
+/** Publishing actions without a recorded permission. */
+export function missingPermissions(
+  state: FStackState,
+  command: string,
+  contract?: RouteContract,
+): PublishAction[] {
+  return publishActions(command, contract).filter((action) => !state.permissions?.[action]);
 }

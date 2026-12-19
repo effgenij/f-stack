@@ -18,7 +18,12 @@ SKILLS = [
     "f-doubt", "f-doctor",
 ]
 ROLES = ["coordinator", "explorer", "implementer", "verifier", "debugger", "reviewer"]
-HELPERS = ("f-doctor/scripts/doctor.py", "f-search/scripts/context.py", "f-verify/scripts/check.py")
+HELPERS = (
+    "f-doctor/scripts/doctor.py",
+    "f-search/scripts/context.py",
+    "f-verify/scripts/check.py",
+    "f-apply/scripts/ensemble.py",
+)
 SCHEMAS = ("task", "lite", "full", "deep", "bugfix")
 
 
@@ -78,6 +83,23 @@ def fff_version(project):
     return None
 
 
+def ensemble_status():
+    orca = os.environ.get("ORCA_CLI_COMMAND") or ("orca-ide" if sys.platform.startswith("linux") else "orca")
+    home = Path(os.environ.get("ORCA_ENSEMBLE_HOME") or Path.home() / ".orca-ensemble")
+    socket = home.is_dir() and any(home.glob("*.sock"))
+    override = os.environ.get("ORCA_ENSEMBLE_BIN")
+    try:
+        cli = bool(override and os.path.isfile(override) and os.access(override, os.X_OK)) if override else bool(shutil.which("orca-ensemble"))
+    except OSError:
+        cli = False
+    return {
+        "orca": bool(shutil.which(orca)),
+        "agent_team": bool(shutil.which("agent-team")),
+        "orca_ensemble": cli,
+        "socket": socket,
+    }
+
+
 def inspect(project, args):
     skills = project / ".agents/skills"
     missing = [s for s in SKILLS if not (skills / s / "SKILL.md").is_file()]
@@ -85,7 +107,7 @@ def inspect(project, args):
     schemas = project / "openspec/schemas"
     installed = {name: "present" if (schemas / name / "schema.yaml").is_file() else "missing"
                  for name in SCHEMAS}
-    profiles = [role for role in ROLES if (project / f".pi/agents/eff-{role}.md").is_file()]
+    profiles = [role for role in ROLES if (project / f".pi/agents/f-{role}.md").is_file()]
     graphify = graphify_version()
     fff = fff_version(project)
     updates = "not checked"
@@ -101,6 +123,7 @@ def inspect(project, args):
         "skills": {"found": len(SKILLS) - len(missing), "missing": missing},
         "missing_helpers": helpers,
         "tools_on_path": tools,
+        "ensemble": ensemble_status(),
         "schemas": installed,
         "roles_on_disk": profiles,
         "retro_ledger": (project / "docs/retro/ledger.md").is_file(),

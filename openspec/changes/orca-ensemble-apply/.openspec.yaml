@@ -1,0 +1,4 @@
+schema: full
+created: 2026-12-19
+goal: Оркестрация Apply в f-stack через Orca Ensemble без второго источника
+  состояния

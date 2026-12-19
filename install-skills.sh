@@ -2,19 +2,21 @@
 # Project-local install. Never change the project's default OpenSpec schema.
 set -eu
 fail() { echo "$1" >&2; exit 1; }
-usage='Использование: sh install-skills.sh /path/to/project [--with-schemas] [--with-roles] [--with-extension] [--update]'
+usage='Использование: sh install-skills.sh /path/to/project [--with-schemas] [--with-roles] [--with-extension] [--with-ensemble] [--update]'
 [ "$#" -ge 1 ] && [ -d "$1" ] || fail "$usage"
 project=$(CDPATH='' cd -P "$1" && pwd)
 shift
 with_schemas=0
 with_roles=0
 with_extension=0
+with_ensemble=0
 update=0
 for arg do
 	case "$arg" in
 	--with-schemas) with_schemas=1 ;;
 	--with-roles) with_roles=1 ;;
 	--with-extension) with_extension=1 ;;
+	--with-ensemble) with_ensemble=1 ;;
 	--update) update=1 ;;
 	*) fail "$usage" ;;
 	esac
@@ -41,9 +43,9 @@ trap cleanup EXIT
 # With curl | sh -s, $0 names the shell, not the installer.
 case $- in
 *s*)
-	release=v0.5.0
+	release=v0.6.0
 	download=$(mktemp -d)
-	curl -fsSL "https://codeload.github.com/effgenij/effstack/tar.gz/refs/tags/$release" \
+	curl -fsSL "https://codeload.github.com/effgenij/f-stack/tar.gz/refs/tags/$release" \
 		> "$download/source.tar.gz" </dev/null
 	tar -xzf "$download/source.tar.gz" -C "$download" --strip-components=1
 	[ "v$(head -n 1 "$download/VERSION")" = "$release" ] || fail "Архив не соответствует $release"
@@ -67,7 +69,7 @@ install_file() {
 		[ "$phase" = check ] && return 0
 		if [ "$phase" = backup ]; then
 			if [ -z "$backup" ]; then
-				base="${HOME:?}/.local/state/effstack/backups"
+				base="${HOME:?}/.local/state/f-stack/backups"
 				mkdir -p "$base"
 				backup=$(mktemp -d "$base/update.XXXXXXXX")
 				printf 'Резервная копия: %s\n' "$backup"
@@ -82,7 +84,7 @@ install_file() {
 	fi
 	[ "$phase" = copy ] || return 0
 	mkdir -p "$parent"
-	staged=$(mktemp "$parent/.effstack.XXXXXXXX")
+	staged=$(mktemp "$parent/.f-stack.XXXXXXXX")
 	cp -p "$src" "$staged"
 	mv -f "$staged" "$dst"
 	staged=''
@@ -97,7 +99,8 @@ for phase in check backup copy; do
 		f-retro f-adr f-glossary f-doubt f-doctor; do
 		install_file "$root/skills/$name/SKILL.md" ".agents/skills/$name/SKILL.md"
 	done
-	for helper in f-doctor/scripts/doctor.py f-search/scripts/context.py f-verify/scripts/check.py; do
+	for helper in f-doctor/scripts/doctor.py f-search/scripts/context.py f-verify/scripts/check.py \
+		f-apply/scripts/ensemble.py; do
 		install_file "$root/skills/$helper" ".agents/skills/$helper"
 	done
 	if [ "$with_roles" -eq 1 ]; then
@@ -110,9 +113,14 @@ for phase in check backup copy; do
 	if [ "$with_extension" -eq 1 ]; then
 		check_dir "$project/.pi"
 		check_dir "$project/.pi/extensions"
-		install_file "$root/extensions/effstack.ts" ".pi/extensions/effstack.ts"
-		install_file "$root/extensions/effstack-core.ts" ".pi/extensions/effstack-core.ts"
-		install_file "$root/contract/route.json" ".pi/extensions/effstack-route.json"
+		install_file "$root/extensions/f-stack.ts" ".pi/extensions/f-stack.ts"
+		install_file "$root/extensions/lib/f-stack-core.ts" ".pi/extensions/lib/f-stack-core.ts"
+		install_file "$root/contract/route.json" ".pi/extensions/f-stack-route.json"
+	fi
+	if [ "$with_ensemble" -eq 1 ]; then
+		check_dir "$project/.agents"
+		check_dir "$project/.agents/teams"
+		install_file "$root/templates/teams/f-stack-apply.team.json" ".agents/teams/f-stack-apply.team.json"
 	fi
 	if [ "$with_schemas" -eq 1 ]; then
 		check_dir "$project/openspec"
@@ -126,4 +134,4 @@ for phase in check backup copy; do
 		done
 	fi
 done
-printf 'effstack: %s\n' "$project/.agents/skills"
+printf 'f-stack: %s\n' "$project/.agents/skills"

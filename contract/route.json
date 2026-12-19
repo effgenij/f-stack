@@ -26,6 +26,7 @@
     "taskDoneRequires": ["verified"],
     "taskDoneRequiresReview": true,
     "postApply": ["code-review"],
+    "publish": ["commit", "push", "mr", "merge", "archive", "tracker"],
     "review": {
       "artifact": "code-review",
       "verdict": "^\\s*Verdict:\\s*(APPROVED)\\b",

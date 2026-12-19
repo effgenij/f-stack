@@ -1,11 +1,11 @@
 /**
- * effstack extension: routes a task to an OpenSpec schema and gates the path.
+ * f-stack extension: routes a task to an OpenSpec schema and gates the path.
  *
- * Entry:  /eff <task>  -> the agent runs the short grill and calls eff_route,
+ * Entry:  /f-stack <task>  -> the agent runs the short grill and calls f_route,
  *         which offers schema options (task / lite / full / bugfix) to pick.
  * Path:   artifacts from the schema, then Apply, tasks.md items, Verify,
  *         Review (up to 3 rounds), Finish.
- * Gates:  code edits are blocked until the user runs /eff apply; checking off
+ * Gates:  code edits are blocked until the user runs /f-stack apply; checking off
  *         tasks or archiving requires recorded verify and approved review.
  * State:  OpenSpec owns the change; the extension stores only session flags
  *         (approved, verified, reviewed, reviewRounds).
@@ -17,28 +17,33 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import {
-  addsCheckedBox,
+  DEFAULT_PUBLISH_ACTIONS,
   archiveBlocker,
   buildPath,
+  checkboxGateBlocker,
   currentStep,
   hasApprovedVerdict,
   insideChange,
   isArchiveCommand,
   isMutatingCommand,
+  missingPermissions,
+  newlyCheckedTasks,
   parseTasks,
   preApplyIds,
   relativePath,
   reviewArtifact,
   reviewMaxRounds,
   type ChangeStatus,
-  type EffState,
+  type FStackState,
   type PathStep,
+  type PublishAction,
   type RouteContract,
-} from "./effstack-core.ts";
+  type TaskEvidence,
+} from "./lib/f-stack-core.ts";
 
-const STATE_TYPE = "effstack-state";
-const WIDGET_KEY = "effstack";
-const STATUS_KEY = "effstack";
+const STATE_TYPE = "f-stack-state";
+const WIDGET_KEY = "f-stack";
+const STATUS_KEY = "f-stack";
 /** Route options for the entry prompt, derived from the contract. */
 function schemaHelp(contract: RouteContract): string {
   return Object.entries(contract.routes)
@@ -50,8 +55,8 @@ function schemaHelp(contract: RouteContract): string {
 async function loadContract(cwd: string): Promise<RouteContract | undefined> {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    path.join(here, "effstack-route.json"),
-    path.join(cwd, ".effstack/route.json"),
+    path.join(here, "f-stack-route.json"),
+    path.join(cwd, ".f-stack/route.json"),
     path.join(cwd, "contract/route.json"),
   ];
   for (const candidate of candidates) {
@@ -64,15 +69,15 @@ async function loadContract(cwd: string): Promise<RouteContract | undefined> {
   return undefined;
 }
 
-export default function effstackExtension(pi: ExtensionAPI) {
-  let state: EffState = {};
+export default function fStackExtension(pi: ExtensionAPI) {
+  let state: FStackState = {};
   let contract: RouteContract | undefined;
 
-  function reconstruct(ctx: ExtensionContext): EffState {
-    let next: EffState = {};
+  function reconstruct(ctx: ExtensionContext): FStackState {
+    let next: FStackState = {};
     for (const entry of ctx.sessionManager.getBranch()) {
       if (entry.type === "custom" && entry.customType === STATE_TYPE) {
-        next = { ...(entry.data as EffState) };
+        next = { ...(entry.data as FStackState) };
       }
     }
     return next;
@@ -148,11 +153,11 @@ export default function effstackExtension(pi: ExtensionAPI) {
     }
     const done = snap.steps.filter((s) => s.done).length;
     const lines = [
-      `effstack · ${state.changeId} (${state.schema ?? snap.status.schemaName}) ${done}/${snap.steps.length}`,
+      `f-stack · ${state.changeId} (${state.schema ?? snap.status.schemaName}) ${done}/${snap.steps.length}`,
       ...snap.steps.map((s) => `${s.done ? "☑" : "☐"} ${s.label}`),
     ];
     ctx.ui.setWidget(WIDGET_KEY, lines);
-    ctx.ui.setStatus(STATUS_KEY, `eff ${state.changeId} ${done}/${snap.steps.length}`);
+    ctx.ui.setStatus(STATUS_KEY, `f-stack ${state.changeId} ${done}/${snap.steps.length}`);
   }
 
   function renderSteps(steps: PathStep[]): string {
@@ -161,7 +166,7 @@ export default function effstackExtension(pi: ExtensionAPI) {
 
   async function statusText(ctx: ExtensionContext): Promise<string> {
     const snap = await snapshot(ctx);
-    if (!snap) return "Активного change effstack нет. Начни: /eff <задача>";
+    if (!snap) return "Активного change f-stack нет. Начни: /f-stack <задача>";
     const step = currentStep(snap.steps);
     const phase = state.approved ? "apply" : "planning";
     const lines = [
@@ -173,15 +178,21 @@ export default function effstackExtension(pi: ExtensionAPI) {
       lines.push(`Сейчас: ${step.label}`);
       if (step.hint) lines.push(`Инструкция: ${step.hint}`);
       if (step.id === "apply" && !state.approved) {
-        lines.push("Жди явного разрешения: пользователь выполняет /eff apply. Код до этого не меняй.");
+        lines.push("Жди явного разрешения: пользователь выполняет /f-stack apply. Код до этого не меняй.");
       }
-      if (step.id === "verify") lines.push("После проверки вызови eff_done step=verify с фактическим результатом.");
+      if (step.id === "verify") lines.push("После проверки вызови f_done step=verify с фактическим результатом (task=<ключ> для отдельной задачи).");
       if (step.id === "review") {
-        lines.push("После независимого ревью вызови eff_done step=review с verdict approved или changes_requested.");
+        lines.push("После независимого ревью вызови f_done step=review с verdict approved или changes_requested (task=<ключ> для отдельной задачи).");
       }
     } else {
       lines.push("Путь пройден.");
     }
+    const permitted = (Object.entries(state.permissions ?? {})
+      .filter(([, value]) => value === true)
+      .map(([action]) => action));
+    if (permitted.length > 0) lines.push(`Разрешения публикации: ${permitted.join(", ")}`);
+    const evidenceKeys = Object.keys(state.taskEvidence ?? {});
+    if (evidenceKeys.length > 0) lines.push(`Доказательства задач: ${evidenceKeys.join(", ")}`);
     return lines.join("\n");
   }
 
@@ -209,18 +220,18 @@ export default function effstackExtension(pi: ExtensionAPI) {
     return [
       `Задача пользователя: ${task}`,
       "",
-      "Это вход effstack. Выбери путь через OpenSpec change:",
+      "Это вход f-stack. Выбери путь через OpenSpec change:",
       "1. Коротко уточни у пользователя только то, что не следует из текста задачи и фактов кода: какой наблюдаемый результат нужен, известна ли причина (для дефекта), меняется ли поведение или контракт. Если факты уже отвечают — не спрашивай.",
-      "2. Вызови инструмент eff_route: changeId (kebab-case), task (краткая цель) и options — от 2 до 4 вариантов схем, рекомендуемый первым, с причиной. Доступные схемы:",
+      "2. Вызови инструмент f_route: changeId (kebab-case), task (краткая цель) и options — от 2 до 4 вариантов схем, рекомендуемый первым, с причиной. Доступные схемы:",
       c ? schemaHelp(c) : "- контракт route.json не найден: схемы — из openspec schemas --json",
-      "3. После создания change работай строго по шагу из eff_status. Артефакты пиши по openspec instructions. Код не меняй до команды пользователя /eff apply.",
-      "4. В конце: eff_done step=verify, затем eff_done step=review (verdict approved или changes_requested). Публикация — f-pr, сбор данных — f-retro --collect.",
+      "3. После создания change работай строго по шагу из f_status. Артефакты пиши по openspec instructions. Код не меняй до команды пользователя /f-stack apply.",
+      "4. В конце: f_done step=verify, затем f_done step=review (verdict approved или changes_requested). Публикация — f-pr, сбор данных — f-retro --collect.",
     ].join("\n");
   }
 
   async function grantApply(ctx: ExtensionContext) {
     if (!state.changeId) {
-      ctx.ui.notify("Нет активного change. Начни: /eff <задача>", "warning");
+      ctx.ui.notify("Нет активного change. Начни: /f-stack <задача>", "warning");
       return;
     }
     const snap = await snapshot(ctx);
@@ -246,22 +257,53 @@ export default function effstackExtension(pi: ExtensionAPI) {
     ctx.ui.notify(`Apply разрешён для ${state.changeId}. Пользователь даёт это разрешение для плана из tasks.md.`, "info");
   }
 
+  async function soleTaskKey(ctx: ExtensionContext): Promise<string | undefined> {
+    if (!state.changeId) return undefined;
+    const tasks = parseTasks(await readTasks(ctx.cwd, state.changeId));
+    return tasks.length === 1 ? tasks[0].key : undefined;
+  }
+
+  /** Task key from the tool argument (with or without a leading T), else the sole task. */
+  async function resolveTaskKey(ctx: ExtensionContext, given?: string): Promise<string | undefined> {
+    const raw = (given ?? "").trim().replace(/^T(?=\d|#)/, "");
+    return raw || soleTaskKey(ctx);
+  }
+
+  async function grantPermit(args: string, ctx: ExtensionContext) {
+    const allowed = (await contractFor(ctx))?.gates.publish ?? DEFAULT_PUBLISH_ACTIONS;
+    const requested = args.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean) as PublishAction[];
+    if (requested.length === 0) {
+      ctx.ui.notify(`Использование: /f-stack permit <${allowed.join("|")}>`, "info");
+      return;
+    }
+    const invalid = requested.filter((action) => !(allowed as string[]).includes(action));
+    if (invalid.length > 0) {
+      ctx.ui.notify(`Неизвестное действие: ${invalid.join(", ")}. Допустимо: ${allowed.join(", ")}`, "warning");
+      return;
+    }
+    state.permissions = { ...(state.permissions ?? {}) };
+    for (const action of requested) state.permissions[action] = true;
+    persist();
+    ctx.ui.notify(`Пользователь разрешил: ${requested.join(", ")}.`, "info");
+  }
+
   pi.on("session_start", async (_event, ctx) => {
     state = reconstruct(ctx);
     await refreshWidget(ctx);
   });
 
-  pi.registerCommand("eff", {
-    description: "effstack: /eff <задача> — выбор схемы OpenSpec; /eff status; /eff apply",
+  pi.registerCommand("f-stack", {
+    description: "f-stack: /f-stack <задача> — выбор схемы OpenSpec; /f-stack status; /f-stack apply; /f-stack permit <commit,push,mr,merge,archive,tracker>",
     handler: async (args, ctx) => {
       const text = (args ?? "").trim();
       if (!text) {
-        ctx.ui.notify("Использование: /eff <задача> | /eff status | /eff apply", "info");
+        ctx.ui.notify("Использование: /f-stack <задача> | /f-stack status | /f-stack apply | /f-stack permit <действие>", "info");
         return;
       }
       state = reconstruct(ctx);
       if (text === "status") return showStatus(ctx);
       if (text === "apply") return grantApply(ctx);
+      if (text === "permit" || text.startsWith("permit ")) return grantPermit(text.slice("permit".length).trim(), ctx);
       if (state.changeId) {
         ctx.ui.notify(`Активный change: ${state.changeId}. Продолжай его или архивируй перед новой задачей.`, "warning");
         return;
@@ -271,8 +313,8 @@ export default function effstackExtension(pi: ExtensionAPI) {
   });
 
   pi.registerTool({
-    name: "eff_route",
-    label: "effstack route",
+    name: "f_route",
+    label: "f-stack route",
     description:
       "Choose an OpenSpec schema for the task and create the change. Offers the given schema options to the user and records the path for this session.",
     parameters: Type.Object({
@@ -304,7 +346,7 @@ export default function effstackExtension(pi: ExtensionAPI) {
       let chosen = labels[0];
       if (labels.length > 1 && typeof ctx.ui.select === "function") {
         const picked = await ctx.ui.select("Схема пути OpenSpec", labels);
-        if (!picked) return result("Схема не выбрана. Спроси пользователя и повтори eff_route.");
+        if (!picked) return result("Схема не выбрана. Спроси пользователя и повтори f_route.");
         chosen = picked;
       }
       const schema = options[labels.indexOf(chosen)].schema;
@@ -330,10 +372,10 @@ export default function effstackExtension(pi: ExtensionAPI) {
   });
 
   pi.registerTool({
-    name: "eff_status",
-    label: "effstack status",
+    name: "f_status",
+    label: "f-stack status",
     description:
-      "Show the active effstack change, the remaining path steps and the current required step with its OpenSpec instruction command.",
+      "Show the active f-stack change, the remaining path steps and the current required step with its OpenSpec instruction command.",
     parameters: Type.Object({}),
     async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
       state = reconstruct(ctx);
@@ -343,8 +385,8 @@ export default function effstackExtension(pi: ExtensionAPI) {
   });
 
   pi.registerTool({
-    name: "eff_done",
-    label: "effstack done step",
+    name: "f_done",
+    label: "f-stack done step",
     description:
       "Record a completed path step: verify (checks actually run) or review (independent review verdict). Required before tasks may be checked off or archived.",
     parameters: Type.Object({
@@ -353,47 +395,93 @@ export default function effstackExtension(pi: ExtensionAPI) {
       verdict: Type.Optional(
         Type.String({ description: "review only: approved | changes_requested" }),
       ),
+      task: Type.Optional(
+        Type.String({ description: "task key such as 1.1 or T1.1; the sole task when omitted" }),
+      ),
+      version: Type.Optional(
+        Type.String({ description: "verify only: checked version, e.g. short SHA or working-tree" }),
+      ),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       state = reconstruct(ctx);
-      if (!state.changeId) return result("Нет активного change effstack.");
+      if (!state.changeId) return result("Нет активного change f-stack.");
       const step = params.step.trim();
       if (step === "verify") {
-        if (!params.summary.trim()) return result("Нужен фактический результат проверки.");
+        const summary = params.summary.trim();
+        if (!summary) return result("Нужен фактический результат проверки.");
+        const key = await resolveTaskKey(ctx, params.task);
         state.verified = true;
         state.reviewed = false;
+        if (key) {
+          const version = params.version?.trim();
+          const prev = state.taskEvidence?.[key];
+          // A pending changes-requested review stays for round counting; an approved one must be reviewed again.
+          const pending = prev?.review && prev.review.verdict !== "approved" ? prev.review : undefined;
+          const evidence: TaskEvidence = {
+            verified: version ? { version, summary } : { summary },
+            ...(pending ? { review: pending } : {}),
+          };
+          state.taskEvidence = { ...(state.taskEvidence ?? {}), [key]: evidence };
+        }
         persist();
         await refreshWidget(ctx);
-        return result(`Verify записан. Следующий шаг: независимое ревью, затем eff_done step=review.\n${await statusText(ctx)}`);
+        return result(
+          `Verify записан${key ? ` для задачи ${key}` : ""}. Следующий шаг: независимое ревью, затем f_done step=review${key ? ` task=${key}` : ""}.\n${await statusText(ctx)}`,
+        );
       }
       if (step === "review") {
         const maxRounds = reviewMaxRounds(await contractFor(ctx));
-        const rounds = (state.reviewRounds ?? 0) + 1;
+        const key = await resolveTaskKey(ctx, params.task);
+        const rounds = key
+          ? (state.taskEvidence?.[key]?.review?.round ?? 0) + 1
+          : (state.reviewRounds ?? 0) + 1;
         if (rounds > maxRounds) {
-          state.reviewRounds = state.reviewRounds ?? maxRounds;
-          persist();
+          if (!key) {
+            state.reviewRounds = state.reviewRounds ?? maxRounds;
+            persist();
+          }
           return result(`Лимит ${maxRounds} раундов ревью исчерпан. Останови работу и передай вопрос человеку: исчерпанный лимит не означает одобрения.`);
         }
         const verdict = (params.verdict ?? "").trim();
         if (verdict !== "approved" && verdict !== "changes_requested") {
           return result("Для review нужен verdict: approved или changes_requested.");
         }
-        if (!params.summary.trim()) return result("Нужен итог ревью с замечаниями или подтверждением.");
-        state.reviewRounds = rounds;
+        const summary = params.summary.trim();
+        if (!summary) return result("Нужен итог ревью с замечаниями или подтверждением.");
+        state.reviewRounds = Math.max(state.reviewRounds ?? 0, rounds);
         state.reviewed = verdict === "approved";
         if (verdict !== "approved") state.verified = false;
+        if (key) {
+          const prev = state.taskEvidence?.[key];
+          const review = { verdict, round: rounds, summary } as const;
+          const next: TaskEvidence = verdict === "approved"
+            ? { ...(prev?.verified ? { verified: prev.verified } : {}), review }
+            : { review };
+          state.taskEvidence = { ...(state.taskEvidence ?? {}), [key]: next };
+        }
         persist();
         await refreshWidget(ctx);
         const next = verdict === "approved"
           ? "Ревью одобрено: можно отмечать задачи и переходить к f-pr."
-          : "Ревью требует изменений: исправь, затем повтори eff_done step=verify и новый раунд ревью.";
-        return result(`Review раунд ${rounds}/${maxRounds} (${verdict}). ${next}\n${await statusText(ctx)}`);
+          : "Ревью требует изменений: исправь, затем повтори f_done step=verify и новый раунд ревью.";
+        return result(`Review раунд ${rounds}/${maxRounds}${key ? ` для задачи ${key}` : ""} (${verdict}). ${next}\n${await statusText(ctx)}`);
       }
       return result("step должен быть verify или review.");
     },
   });
 
   pi.on("tool_call", async (event, ctx) => {
+    if (event.toolName === "bash") {
+      const command = (event.input as { command: string }).command;
+      const contract = await contractFor(ctx);
+      const missing = missingPermissions(state, command, contract);
+      if (missing.length > 0) {
+        return {
+          block: true,
+          reason: `f-stack: действие публикации (${missing.join(", ")}) выполняется только по явному разрешению пользователя. Попроси разрешение; пользователь записывает его командой /f-stack permit ${missing.join(",")}.`,
+        };
+      }
+    }
     if (!state.changeId) return;
     const changeId = state.changeId;
     const changeDir = `openspec/changes/${changeId}/`;
@@ -405,29 +493,33 @@ export default function effstackExtension(pi: ExtensionAPI) {
         if (!insideChange(rel, changeId)) {
           return {
             block: true,
-            reason: `effstack: до /eff apply код не меняется. Разрешены только артефакты change в ${changeDir}. Заверши планирование и попроси пользователя выполнить /eff apply.`,
+            reason: `f-stack: до /f-stack apply код не меняется. Разрешены только артефакты change в ${changeDir}. Заверши планирование и попроси пользователя выполнить /f-stack apply.`,
           };
         }
         return;
       }
       if (rel === tasksRel) {
-        const oldText = event.toolName === "write"
-          ? await readTasks(ctx.cwd, changeId)
-          : (event.input as { edits: { oldText: string }[] }).edits.map((e) => e.oldText).join("\n");
-        const newText = event.toolName === "write"
-          ? (event.input as { content: string }).content
-          : (event.input as { edits: { newText: string }[] }).edits.map((e) => e.newText).join("\n");
-        if (addsCheckedBox(oldText, newText)) {
+        const oldText = await readTasks(ctx.cwd, changeId);
+        let newText = oldText;
+        if (event.toolName === "write") {
+          newText = (event.input as { content: string }).content;
+        } else {
+          const edits = (event.input as { edits: { oldText: string; newText: string }[] }).edits;
+          for (const change of edits) newText = newText.replace(change.oldText, change.newText);
+        }
+        const newTasks = parseTasks(newText);
+        const newly = newlyCheckedTasks(oldText, newText);
+        if (newly.length > 0) {
           const verdict = await reviewVerdict(ctx, changeId);
-          const reviewOk = verdict.hasReviewArtifact ? verdict.approved : state.reviewed;
-          if (!state.verified || !reviewOk) {
-            return {
-              block: true,
-              reason: verdict.hasReviewArtifact
-                ? "effstack: отмечать задачи можно только после eff_done step=verify и вердикта APPROVED в артефакте ревью."
-                : "effstack: отмечать задачи выполненными можно только после eff_done step=verify и одобренного eff_done step=review.",
-            };
-          }
+          const legacyApproved = verdict.hasReviewArtifact ? verdict.approved : state.reviewed;
+          const blocker = checkboxGateBlocker(
+            state,
+            newly,
+            newTasks,
+            await contractFor(ctx),
+            legacyApproved,
+          );
+          if (blocker) return { block: true, reason: `f-stack: ${blocker}.` };
         }
       }
       return;
@@ -435,20 +527,21 @@ export default function effstackExtension(pi: ExtensionAPI) {
 
     if (event.toolName === "bash") {
       const command = (event.input as { command: string }).command;
+      const contract = await contractFor(ctx);
       if (isArchiveCommand(command)) {
         const status = await readStatus(ctx.cwd, changeId);
         if (!status) {
-          return { block: true, reason: "effstack: change не найден в OpenSpec." };
+          return { block: true, reason: "f-stack: change не найден в OpenSpec." };
         }
         const tasks = parseTasks(await readTasks(ctx.cwd, changeId));
         const verdict = await reviewVerdict(ctx, changeId);
         const blocker = archiveBlocker(state, tasks, status.artifacts, {
           applyRequires: status.applyRequires,
           reviewApproved: verdict.approved,
-          contract: await contractFor(ctx),
+          contract,
         });
         if (blocker) {
-          return { block: true, reason: `effstack: архивировать change нельзя: ${blocker}.` };
+          return { block: true, reason: `f-stack: архивировать change нельзя: ${blocker}.` };
         }
         return;
       }
@@ -456,7 +549,7 @@ export default function effstackExtension(pi: ExtensionAPI) {
         return {
           block: true,
           reason:
-            "effstack: до /eff apply разрешены чтение, тесты и команды OpenSpec; изменяющие команды заблокированы. Планируй артефакты change, затем пользователь выполняет /eff apply.",
+            "f-stack: до /f-stack apply разрешены чтение, тесты и команды OpenSpec; изменяющие команды заблокированы. Планируй артефакты change, затем пользователь выполняет /f-stack apply.",
         };
       }
     }

@@ -17,7 +17,7 @@ def main():
         parser.error("expected a command after --")
     start = time.monotonic()
     started = True
-    with tempfile.NamedTemporaryFile(prefix="eff-verify-", suffix=".log", delete=False) as log:
+    with tempfile.NamedTemporaryFile(prefix="f-verify-", suffix=".log", delete=False) as log:
         try:
             result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                     check=False)

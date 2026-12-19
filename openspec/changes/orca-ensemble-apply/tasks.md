@@ -1,0 +1,33 @@
+# Tasks
+
+## 1. Шаблон team-файла и установка
+
+- [x] 1.1 Создать `templates/teams/f-stack-apply.team.json` по `TeamSchema` (mode `delegation`, `autoApprove: false`, `language: "en"`, `lead: {agent:"pi"}`, роли `implementer`, `verifier`, `reviewer`, `debugger` с инструкциями `f-*` и запретом commit/push/MR/merge/архива/трекера; `folders: []`, без `model`) и добавить флаг `--with-ensemble` в `install-skills.sh`, копирующий шаблон в `.agents/teams/f-stack-apply.team.json`. Требование: `apply-ensemble` — Team Profile File. Зависимости: нет. Проверка: тест разбирает JSON и проверяет обязательные поля и запреты; `sh install-skills.sh . --with-ensemble` в тестовом проекте создаёт файл; `bash test/tools.test.sh`.
+
+## 2. Детерминированный мост
+
+- [x] 2.1 Реализовать `skills/f-apply/scripts/ensemble.py` с командами `detect`, `plan`, `brief`, `delegate`, `report`, `sync`; разрешение бинарника через `ORCA_ENSEMBLE_BIN`/PATH, каталог плагина через `ORCA_ENSEMBLE_HOME`/`~/.orca-ensemble`; коды выхода 0/2/3/4; `--json`, `--dry-run`; идемпотентный `delegate` через чтение отчёта; никаких записей в `tasks.md`, `openspec/` и дом Orca. Требование: `apply-gates` — Deterministic Bridge Script. Зависимости: нет. Проверка: `python3 -m py_compile skills/f-apply/scripts/ensemble.py`.
+- [x] 2.2 Добавить фикстуру фейкового `orca-ensemble` в `test/fixtures/` и тест `test/ensemble.test.sh`: детерминированный `plan` (`T1`, `T2`), бриф со ссылками на артефакты и без пересказа, повторный `delegate` без дубля, `report`/`sync` при отсутствии Orca — `BLOCKED` (код 3) и `tasks.md` не изменён, `mismatch` при задаче вне `tasks.md` (код 4). Требование: `apply-gates` — Deterministic Bridge Script, Fake Ensemble Contract Tests. Зависимости: 2.1. Проверка: `bash test/ensemble.test.sh`; тест падает до реализации скрипта.
+
+## 3. Позадачный чекбокс-гейт
+
+- [x] 3.1 В `extensions/f-stack-core.ts`: стабильный `key` задачи из номера строки (`1.1` → `"1.1"`, `1.` → `"1"`, без номера — `"#N"`), функции записи и проверки позадачных доказательств (`taskEvidence`: verify + approved review с раундом ≤ `maxRounds`, сброс verify при `changes_requested`), контракт `gates.publish` в `contract/route.json`. Юнит-тесты в `test/extension.test.sh` (`node`-вызов ядра). Требование: `apply-gates` — Per-Task Checkbox Gate; `apply-ensemble` — Ensemble Board Is Execution Telemetry. Зависимости: нет. Проверка: `bash test/extension.test.sh`, `bash test/contract.test.sh`.
+- [x] 3.2 В `extensions/f-stack.ts`: расширить `FStackState` полем `taskEvidence`, добавить в `f_done` необязательные `task` и `version` (запись по задаче, вывод ключа единственной задачи), перевести гейт `tool_call` на `checkTaskGate` для каждого новоотмеченного чекбокса; сохранить прежнее поведение для старых сессий без `taskEvidence`. Требование: `apply-gates` — Per-Task Checkbox Gate. Зависимости: 3.1. Проверка: `bash test/extension.test.sh` (сценарии «blocked without evidence» и «allowed after verify+review»); до правки сценарий блокировки падает.
+
+## 4. Гейт публикующих команд
+
+- [x] 4.1 В `f-stack-core.ts` добавить `publishAction(command)` для commit, push, MR, merge, архива и трекера по списку `gates.publish`; в `f-stack.ts` — поле `permissions` в `FStackState`, пользовательскую команду `/f-stack permit <action>[,<action>...]`, блокировку соответствующих `bash`-команд без записанного разрешения (архив дополнительно через `archiveBlocker`) до и после Apply. Тесты: `test/extension.test.sh` (commit без разрешения блокируется; после `/f-stack permit commit` разрешён; `openspec archive` без проверок блокируется как раньше). Требование: `apply-gates` — Publish Commands Require Recorded Permission; `apply-ensemble` — Publication Stays with the Coordinator. Зависимости: 3.1, 3.2 (общие файлы). Проверка: `bash test/extension.test.sh`, `bash test/contract.test.sh`.
+
+## 5. Диагностика f-doctor
+
+- [x] 5.1 В `skills/f-doctor/scripts/doctor.py` добавить блок `ensemble` (`orca`, `agent_team`, `orca_ensemble`, `socket`; `ORCA_ENSEMBLE_HOME` или `~/.orca-ensemble`), без установки и запуска; обновить `test/tools.test.sh` под новое поле и проверить, что отсутствие Ensemble не меняет код выхода. Требование: `apply-gates` — Doctor Reports Ensemble Availability. Зависимости: нет. Проверка: `bash test/tools.test.sh`.
+
+## 6. Скилл, документация и ADR
+
+- [x] 6.1 Обновить `skills/f-apply/SKILL.md`: раздел «Ensemble backend» — выбор backend'а, команды `ensemble.py`, единственный гейт, соответствие задач `T-id ↔ tasks.md`, позадачные доказательства и запреты публикации, worktree, внешний запуск `orca-ensemble start --mode delegation`; не пересказывать артефакты в брифе. Требование: `apply-ensemble` — Apply Chooses an Execution Backend, Task Brief References Change Artifacts, Single Human Gate for Apply, Worktree Isolation. Зависимости: 2.1, 3.2, 4.1. Проверка: `bash test/skills.test.sh`; команды в скилле совпадают со скриптом (`--help`/usage).
+- [x] 6.2 Обновить `docs/workflows.md` (раздел «Оркестрация»), `docs/guide.md` (установка CLI `orca-ensemble`, team-файл, `/f-stack permit`), `docs/installation.md` (`--with-ensemble`) и записать `docs/adr/0002-orca-ensemble-backend.md` (Ensemble — опциональный backend, состояние в OpenSpec, мост и гейты, плагин Orca не входит). Требование: `apply-ensemble` — Team Profile File, Single Human Gate for Apply; `apply-gates` — Publish Commands Require Recorded Permission. Зависимости: 1.1, 2.1, 4.1, 5.1. Проверка: `bash test/skills.test.sh`; проверить ссылки на файлы и ADR вручную.
+
+## 7. Общая проверка и пилот
+
+- [x] 7.1 Прогнать все штатные проверки проекта: `bash test/*.sh`, `openspec schema validate` для `task`, `lite`, `full`, `deep`, `bugfix`, `openspec validate --change orca-ensemble-apply` (если команда доступна); убедиться, что `git status` не содержит временных файлов. Требование: `apply-gates` — Fake Ensemble Contract Tests. Зависимости: 1.1, 2.2, 3.2, 4.1, 5.1, 6.1, 6.2. Проверка: все команды завершились с кодом 0; вывод сохранён в отчёте выполнения.
+- [ ] 7.2 После отдельного разрешения пользователя на Apply провести пилот на небольшом change: координатор-лид в Orca ведёт задачи через `agent-team`, чекбокс не отмечается по `done` до `f-verify` и `f-review`, замечания возвращаются тому же исполнителю, публикаций в истории нет. Если Orca, плагин или `agent-team` недоступны, зафиксировать `BLOCKED` с причиной и оставить задачу открытой. Требование: `apply-ensemble` — Single Human Gate for Apply, Ensemble Board Is Execution Telemetry, Review Findings Return to the Same Executor; `apply-gates` — Per-Task Checkbox Gate. Зависимости: 7.1. Проверка: отчёт пилота со ссылкой на run report и `tasks.md` без расхождений.

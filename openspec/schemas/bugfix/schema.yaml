@@ -1,0 +1,62 @@
+---
+name: bugfix
+version: 1
+description: >
+  Confirmed defect with expected behavior, regression scenarios, tasks and
+  an independent review.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    template: proposal.md
+    description: Diagnosis, expected behavior, regression scenarios and decision
+    requires: []
+    instruction: |
+      Use f-diagnose. Record the cause (or "not established"), evidence as
+      command -> output, the minimized reproducer, hypotheses and how each
+      was refuted, expected versus observed behavior, affected consumers,
+      unknowns and how the fix is checked. When the cause is already known,
+      reuse existing facts. Do not edit product code.
+  - id: specs
+    generates: "specs/**/*.md"
+    template: spec.md
+    description: Expected behavior and regression scenarios
+    requires: [proposal]
+    instruction: |
+      Use f-spec. Describe the expected external behavior and the regression
+      scenario in OpenSpec format. Link the reproduced failure from
+      proposal.md. Do not describe classes, paths or libraries. If the
+      expected behavior is not confirmed, stop and confirm it before writing.
+  - id: tasks
+    generates: tasks.md
+    template: tasks.md
+    description: Reproduction, fix and verification tasks
+    requires: [specs]
+    instruction: |
+      Use f-tasks. The first task confirms the regression test fails for the
+      defect (RED), the next one makes the minimal fix (GREEN), then checks
+      the original scenario. Keep tests and docs with their task. Present
+      the plan and stop for explicit Apply.
+  - id: code-review
+    generates: code-review.md
+    template: code-review.md
+    description: Independent review verdict on the fix
+    requires: [tasks]
+    instruction: |
+      After implementation and verification use f-review on the final diff in
+      a fresh context (a separate agent or model when available). Review on
+      two axes: Spec (regression scenario, requirements) and Standards
+      (correctness, compatibility, code quality, sufficiency of checks).
+      Record the reviewed revision, findings and the final line
+      "Verdict: APPROVED" or "Verdict: CHANGES_REQUESTED". At most 3 rounds,
+      then escalate.
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Start only after explicit Apply. Use f-apply. Reproduce the defect first.
+    Each task runs in its own fresh subagent: use f-tdd for RED then the
+    minimal GREEN, f-refactor after GREEN, then f-verify and independent
+    f-review. Record the actual results in code-review.md, including RED and
+    GREEN commands and outputs. Stop if the cause is unconfirmed or the scope
+    changes. No automatic commit, push, PR, merge, tracker update or archive;
+    use f-pr to publish and f-retro to collect data.

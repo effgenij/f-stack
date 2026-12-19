@@ -1,0 +1,73 @@
+---
+name: full
+version: 1
+description: Features with design decisions or compatibility risks.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    template: proposal.md
+    description: Agreed scope, facts, options and decisions
+    requires: []
+    instruction: |
+      Use f-proposal. Record verified facts with links, affected consumers,
+      options considered and why one was chosen, agreed decisions, agent
+      assumptions, exclusions, open questions and glossary/ADR links. Write
+      in the project language. Call out breaking changes, dependencies and
+      migration boundaries. Planning never authorizes implementation.
+  - id: specs
+    generates: "specs/**/*.md"
+    template: spec.md
+    description: Observable behavior and acceptance scenarios
+    requires: [proposal]
+    instruction: |
+      Use f-spec. Write one delta per affected capability. Use OpenSpec headings
+      in English. For new capabilities describe the purpose in at least 50
+      characters. For existing ones read the current spec; preserve the entire
+      requirement and its scenarios when modifying it. Use the appropriate
+      ADDED, MODIFIED, REMOVED or RENAMED section. Give each new or changed
+      requirement a SHALL or MUST statement and at least one testable
+      WHEN/THEN scenario.
+  - id: design
+    generates: design.md
+    template: design.md
+    description: Technical choices, compatibility and verification
+    requires: [proposal, specs]
+    instruction: |
+      Use f-design. Explain decisions against the agreed scenarios; link
+      ADRs recorded with f-adr. Describe alternatives, risks, compatibility,
+      order of rollout, rollback when relevant. Verification uses Gherkin-style
+      Given/When/Then scenarios tied to the specs and existing test seams.
+  - id: tasks
+    generates: tasks.md
+    template: tasks.md
+    description: Ordered, verifiable outcomes with dependencies and checks
+    requires: [specs, design]
+    instruction: |
+      Use f-tasks. Split work into vertical tasks with explicit dependencies.
+      Link requirements and include a check for each outcome. Keep tests and
+      docs with their task. Present the plan and stop for explicit Apply.
+  - id: code-review
+    generates: code-review.md
+    template: code-review.md
+    description: Independent review verdict on the implemented diff
+    requires: [tasks]
+    instruction: |
+      After implementation and verification use f-review on the final diff in
+      a fresh context (a separate agent or model when available). Review on
+      two axes: Spec (requirements) and Standards (correctness, compatibility,
+      code quality, sufficiency of checks). Record the reviewed revision,
+      findings and the final line "Verdict: APPROVED" or
+      "Verdict: CHANGES_REQUESTED". At most 3 rounds, then escalate.
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Start only after explicit Apply for this plan. Use f-apply: one worktree
+    for the whole change, sequential by default, parallel only when asked.
+    Each task runs in its own fresh subagent: f-implement, f-tdd for behavior,
+    f-refactor for simplification, then f-verify and independent f-review on
+    the resulting version. Record the verdict in code-review.md. Mark a task
+    done only after verification and review of its final version. Verify
+    integration and review the combined diff after all tasks. Stop on scope
+    changes. No automatic commit, push, PR, merge, tracker update or archive;
+    use f-pr to publish and f-retro to collect data.

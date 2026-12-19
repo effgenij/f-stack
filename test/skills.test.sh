@@ -43,7 +43,7 @@ unlink "$skills/f-stack"
 mv "$skills/f-tasks/SKILL.md" "$tmp/original"
 mkdir "$skills/f-tasks/SKILL.md"
 if install_skills --update; then exit 1; fi
-if [[ -e "$HOME/.local/state/effstack/backups" || -e "$skills/f-stack" ]]; then
+if [[ -e "$HOME/.local/state/f-stack/backups" || -e "$skills/f-stack" ]]; then
 	echo "late conflict left a partial backup or changed the project" >&2
 	exit 1
 fi
@@ -55,11 +55,11 @@ install_skills --update
 cmp "$root/skills/f-review/SKILL.md" "$skills/f-review/SKILL.md"
 grep -qx keep "$skills/f-review/notes.txt"
 shopt -s nullglob
-backups=("$HOME"/.local/state/effstack/backups/*)
+backups=("$HOME"/.local/state/f-stack/backups/*)
 [[ ${#backups[@]} == 1 ]]
 grep -qx 'local edit' "${backups[0]}/.agents/skills/f-review/SKILL.md"
 install_skills --update
-again=("$HOME"/.local/state/effstack/backups/*)
+again=("$HOME"/.local/state/f-stack/backups/*)
 [[ ${#again[@]} == 1 ]]
 [[ -f "$skills/f-stack/SKILL.md" ]]
 # Exercise sh -s from the target directory, without a network dependency.
@@ -67,19 +67,20 @@ mkdir -p "$tmp/bin" "$tmp/downloads" "$tmp/network project/openspec"
 export TMPDIR="$tmp/downloads" PATH="$tmp/bin:$PATH" ARCHIVE="$tmp/source.tar.gz"
 RELEASE_TAG="v$(<"$root/VERSION")"
 export RELEASE_TAG
-tar -czf "$ARCHIVE" -C "$root/.." "${root##*/}/skills" "${root##*/}/schemas" "${root##*/}/agents" "${root##*/}/VERSION"
+tar -czf "$ARCHIVE" -C "$root/.." "${root##*/}/skills" "${root##*/}/schemas" "${root##*/}/agents" "${root##*/}/templates" "${root##*/}/VERSION"
 cat > "$tmp/bin/curl" <<'STUB'
 #!/bin/sh
-[ "$2" = "https://codeload.github.com/effgenij/effstack/tar.gz/refs/tags/$RELEASE_TAG" ] || exit 23
+[ "$2" = "https://codeload.github.com/effgenij/f-stack/tar.gz/refs/tags/$RELEASE_TAG" ] || exit 23
 cat "$ARCHIVE"
 exit "${CURL_STATUS:-0}"
 STUB
 chmod +x "$tmp/bin/curl"
 cd "$tmp/network project"
 pipe_install() { cat "$root/install-skills.sh" | sh -s -- . --with-schemas "$@"; }
-pipe_install --with-roles
+pipe_install --with-roles --with-ensemble
 diff -r "$root/agents" .pi/agents
 diff -r "$root/skills" .agents/skills
+diff "$root/templates/teams/f-stack-apply.team.json" .agents/teams/f-stack-apply.team.json
 diff -r "$root/schemas/full" openspec/schemas/full
 diff -r "$root/schemas/deep" openspec/schemas/deep
 diff -r "$root/schemas/lite" openspec/schemas/lite
@@ -100,5 +101,6 @@ grep -Fq "Архив не соответствует $RELEASE_TAG" "$tmp/reason"
 diff -r "$tmp/before" .
 pipe_install --update
 diff -r "$root/skills" .agents/skills
+cmp "$root/templates/teams/f-stack-apply.team.json" .agents/teams/f-stack-apply.team.json
 [[ -z $(ls -A "$TMPDIR") ]]
 echo 'ok: clean project, repeat, config, conflict, symlink, update, backup and stdin'

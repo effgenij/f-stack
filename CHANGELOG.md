@@ -1,5 +1,20 @@
 # История версий
 
+## 0.6.0
+
+- Проект и репозиторий переименованы в `f-stack`: GitHub `effgenij/f-stack`,
+  установщик и ссылки используют `f-stack`, резервные копии — `~/.local/state/f-stack/`.
+- Расширение Pi: команда `/f-stack` вместо `/eff`; инструменты `f_route`,
+  `f_status`, `f_done`; файлы `extensions/f-stack.ts`, `lib/f-stack-core.ts`,
+  `f-stack-route.json`; состояние сессии — `f-stack-state`.
+- Шаблон команды Orca Ensemble — `.agents/teams/f-stack-apply.team.json`;
+  файлы `docs/f-stack-improvement-*.md`.
+- Обратная совместимость не поддерживается: `/eff`, `eff_*`,
+  `effstack-state` и установленные файлы `effstack*` нужно удалить вручную
+  (см. [Переход с effstack 0.5.x](https://github.com/effgenij/f-stack/blob/v0.6.0/docs/installation.md#переход-с-effstack-05x)).
+- Версия 0.6.0 (переименование) поверх переработанного в 0.5.0 стека из
+  21 скилла `f-*`, пяти схем OpenSpec, шести ролей Pi и расширения Pi.
+
 ## 0.5.0
 
 - Переработанный стек: 21 скилл с префиксом `f-` вместо 13 `eff-*`.
@@ -23,7 +38,7 @@
 - `f-doctor` дополнительно проверяет `docs/retro/ledger.md`, `GLOSSARY.md`,
   `docs/adr/`.
 - Удалён отчёт пилота `docs/bugfix-pilot.md`.
-- [Установка и обновление](https://github.com/effgenij/effstack/blob/v0.5.0/docs/installation.md) · [Руководство](https://github.com/effgenij/effstack/blob/v0.5.0/docs/guide.md)
+- [Установка и обновление](https://github.com/effgenij/f-stack/blob/v0.5.0/docs/installation.md) · [Руководство](https://github.com/effgenij/f-stack/blob/v0.5.0/docs/guide.md)
 
 ## 0.4.0
 
@@ -35,7 +50,7 @@
   собственных моделей при обновлении пропустите этот флаг.
 - Три скрипта на Python 3.9+ для диагностики, обзора репозиториев и компактных
   результатов проверок. Проверка обновлений Graphify и FFF включается по запросу.
-- [Установка и обновление](https://github.com/effgenij/effstack/blob/v0.4.0/docs/installation.md) · [Руководство](https://github.com/effgenij/effstack/blob/v0.4.0/docs/guide.md)
+- [Установка и обновление](https://github.com/effgenij/f-stack/blob/v0.4.0/docs/installation.md) · [Руководство](https://github.com/effgenij/f-stack/blob/v0.4.0/docs/guide.md)
 
 ## 0.3.0
 
@@ -46,11 +61,11 @@
 - `sh install-skills.sh /path/to/project --with-schemas` устанавливает весь набор
   без смены схемы по умолчанию. Для обновления добавьте `--update`. Прежние
   версии заменяемых файлов сохраняются в резервной копии.
-- [Установка, обновление и восстановление](https://github.com/effgenij/effstack/blob/v0.3.0/docs/installation.md).
+- [Установка, обновление и восстановление](https://github.com/effgenij/f-stack/blob/v0.3.0/docs/installation.md).
 
 ## 0.2.0
 
-- Expec переименован в effstack. Новый адрес: [effgenij/effstack](https://github.com/effgenij/effstack).
+- Expec переименован в effstack. Новый адрес: [effgenij/effstack](https://github.com/effgenij/f-stack).
 - Локальный Bugfix для Pi: пять англоязычных скиллов `effstack`, `eff-explore`,
   `eff-tdd`, `eff-verify` и `eff-review`. Установка из клона:
   `sh install-skills.sh /path/to/project`. Коллекции Matt и OpenSpec не требуются.

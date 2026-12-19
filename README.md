@@ -1,4 +1,4 @@
-# effstack
+# f-stack
 
 Личный набор инженерных скиллов и процессов разработки с AI-агентами поверх
 [OpenSpec](https://github.com/Fission-AI/OpenSpec).
@@ -11,10 +11,10 @@
 
 В поставке 21 скилл `f-*`, шесть ролей Pi, расширение Pi и пять схем OpenSpec.
 Выполните в корне проекта. Для локальной правки или багфикса не нужны
-OpenSpec и постоянный клон effstack.
+OpenSpec и постоянный клон f-stack.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- .
+curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- .
 pi
 ```
 
@@ -46,7 +46,7 @@ pi
 инициализированном проекте повторять `openspec init` не нужно.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas
+curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- . --with-schemas
 openspec schema validate task
 openspec schema validate lite && openspec schema validate full && openspec schema validate deep && openspec schema validate bugfix
 ```

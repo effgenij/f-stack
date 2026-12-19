@@ -38,3 +38,49 @@ is a stop: return to [f-proposal](../f-proposal/SKILL.md) /
 **Mocks.** Tests run on mocks built from the contract in `specs`/`design`.
 If the contract lacks data for a mock, surface the gap to the owner instead of
 inventing it. A mock must not change or conflict with the contract.
+
+## Ensemble backend (Orca)
+
+Default backend is Pi subagents. Use Orca Ensemble only when the user chose
+it. Check availability with
+`python3 .agents/skills/f-apply/scripts/ensemble.py detect --project <root> --json`;
+if Orca, the plugin, `agent-team` or the CLI is unavailable, name the reason
+and stay on Pi (stop if the user requires Ensemble).
+
+- **Coordinator in an Orca terminal** becomes the team lead through
+  `agent-team` (it has the launch hook). **External coordinator** runs
+  `orca-ensemble start <path> --team f-stack-apply --mode delegation
+  --worktree <name> --json`, then `wait` and `report --json`; the lead gets the
+  ready task list and does not re-plan it.
+- **Team file** `.agents/teams/f-stack-apply.team.json` (installed with
+  `install-skills.sh --with-ensemble`) holds roles `implementer`, `verifier`,
+  `reviewer`, `debugger`, `mode: delegation`, `autoApprove: false`. Do not
+  enable `autoApprove` in the repo file.
+- **Brief and task keys.** The bridge script builds everything from the change:
+  `plan --change <id> --json` gives keys `T<number>` (match `tasks.md`),
+  `brief --change <id> [--task <key>]` returns a brief that references
+  `openspec/changes/<id>/` artifacts instead of restating them,
+  `delegate --change <id> --task <key> --session <lead> --json` returns the
+  `agent-team delegate` payload and skips a task already present in the report
+  (`--dry-run` works offline), `report --session <lead> --json` and
+  `sync --change <id> --session <lead> --json` read statuses and surface
+  mapping mismatches (exit code 4; stop and reconcile, never guess).
+- **One human gate.** Explicit Apply authorization launches Ensemble. In
+  `team` mode the user's confirmation of the brief in the same session is that
+  authorization; never confirm for the user. `delegation` mode has no intake.
+- **Evidence and board.** A task marked `done` in the Ensemble board or report
+  is not progress in OpenSpec. After the task's checks and independent
+  `f-review` record `f_done step=verify task=<key> version=<ref>` and
+  `f_done step=review task=<key> verdict=approved|changes_requested
+  summary=<text>`; only then check the matching `tasks.md` line. Ensemble's
+  own review round is draft self-check, not `f-review`. Findings return to the
+  same member (context kept); at most three rounds, then the owner.
+- **No publication by members.** They never commit, push, create MRs, merge,
+  archive or write to a tracker. The coordinator does that only through
+  [f-pr](../f-pr/SKILL.md) after the user's explicit permission recorded with
+  `/f-stack permit <action>`.
+- **Worktree.** One worktree per change per repository (created once and
+  reused). Members work in the lead's checkout and `claim` is advisory, so
+  parallel tasks of one repository need separate worktrees and sessions.
+- After every task report progress `N/M`; on `blocked`, scope growth or a
+  contradiction with `design.md` stop and ask the owner.

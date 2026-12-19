@@ -1,4 +1,4 @@
-# Руководство по effstack
+# Руководство по f-stack
 
 В поставке 21 скилл `f-*` для Pi, пять схем OpenSpec и шесть опциональных
 профилей. [Установка, обновление и восстановление](installation.md) описаны
@@ -12,7 +12,7 @@ home repo с общими правилами и каталогом `openspec/`. 
 
 ```sh
 openspec init --tools agents,pi --scope project --language ru
-curl -fsSL https://raw.githubusercontent.com/effgenij/effstack/v0.5.0/install-skills.sh | sh -s -- . --with-schemas --with-roles
+curl -fsSL https://raw.githubusercontent.com/effgenij/f-stack/v0.6.0/install-skills.sh | sh -s -- . --with-schemas --with-roles
 pi
 ```
 
@@ -105,10 +105,25 @@ pi
 `f-apply` ведёт Apply: одна рабочая копия на change, каждая задача — в своём
 субагенте со свежим контекстом, после задачи `f-verify` и `f-review`; по
 умолчанию задачи идут последовательно, параллельно — только по просьбе.
-`f-pr` публикует (коммит, push, PR) по явному разрешению, `f-qa` проверяет
-на реальном бэкенде отдельной сессией, `f-retro` собирает данные о трении
-в `docs/retro/ledger.md`. Коммит, публикацию, мерж, архив и очистку рабочих
-деревьев согласуйте по [правилам проекта](methodology.md).
+`f-pr` публикует (коммит, push, PR) по явному разрешению после команды
+пользователя `/f-stack permit <commit|push|mr|merge|archive|tracker>`, `f-qa`
+проверяет на реальном бэкенде отдельной сессией, `f-retro` собирает данные
+о трении в `docs/retro/ledger.md`. Коммит, публикацию, мерж, архив и
+очистку рабочих деревьев согласуйте по [правилам проекта](methodology.md).
+
+### Apply через Orca Ensemble
+
+Если Orca и плагин Ensemble установлены, Apply можно вести командой агентов.
+Установите CLI `orca-ensemble` (Orca → command palette → Ensemble: Install the
+orca-ensemble command), добавьте шаблон команды при установке
+(`sh install-skills.sh . --with-ensemble`) и выберите Ensemble в `f-apply`.
+Координатор в терминале Orca становится lead и ведёт задачи из `tasks.md`
+через `agent-team`; координатор вне Orca использует `orca-ensemble start
+<path> --team f-stack-apply --mode delegation --worktree <name>`. Состояние
+по-прежнему в OpenSpec: доска и отчёт —
+телеметрия, чекбокс отмечается только после `f-verify` и `f-review`
+(`f_done task=<ключ>`). Без Orca задачи идут субагентами Pi. Подробности —
+[процессы](workflows.md) и [ADR-0002](adr/0002-orca-ensemble-backend.md).
 
 ## Роли и модели
 
