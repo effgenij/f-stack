@@ -120,7 +120,9 @@ Legacy-схемы `matt`, `matt-lite` и прежний `install.sh` перен�
 
 ## Документы
 
-- [ROADMAP.md](ROADMAP.md) — верхнеуровневый план развития.
+- [ROADMAP.md](ROADMAP.md) — направления и порядок развития.
+- [docs/roadmap-details.md](docs/roadmap-details.md) — подробные варианты,
+  результаты ранних пилотов и источники для будущих changes.
 - [docs/redesign-decisions.md](docs/redesign-decisions.md) — согласованные
   решения по переработке стадий и скиллов, источники идей.
 - [docs/methodology.md](docs/methodology.md) — границы и принципы методологии.
